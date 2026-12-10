@@ -23,7 +23,24 @@ export const diagnostic = (event: string, fields: Record<string, unknown> = {}) 
     }));
   }).pipe(Effect.orDie);
 
-export function runRequest<A>(c: Context, operation: string, action: Effect.Effect<A, unknown>, success: 200 | 201) {
+export function requireJson(c: Context, parse: (text: string) => unknown = JSON.parse) {
+  const mediaType = c.req.header("content-type")?.split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json") {
+    return Effect.fail(new RequestError(415, "Use Content-Type: application/json."));
+  }
+  return Effect.tryPromise({
+    try: async () => parse(await c.req.text()),
+    catch: () => new RequestError(422, "Expected a valid JSON body."),
+  });
+}
+
+export function runRequest<A>(
+  c: Context,
+  operation: string,
+  action: Effect.Effect<A, unknown>,
+  success: 200 | 201 | 204,
+  render?: (value: A) => Response,
+) {
   const execute = Effect.gen(function* () {
     const root = yield* Effect.currentSpan;
     c.header("X-Trace-Id", root.traceId);
@@ -40,7 +57,8 @@ export function runRequest<A>(c: Context, operation: string, action: Effect.Effe
 
     if (outcome._tag === "Success") {
       yield* diagnostic("http.response", { status: success });
-      return c.json(outcome.success, success);
+      if (success === 204) return c.body(null, success);
+      return render ? render(outcome.success) : c.json(outcome.success, success);
     }
     const error = outcome.failure;
     if (error instanceof RequestError) {

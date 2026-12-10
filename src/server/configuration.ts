@@ -2,24 +2,13 @@ import type { DatabaseSync } from "node:sqlite";
 import { Effect, Schema } from "effect";
 import type { Context, Hono } from "hono";
 import { childCollections, CreateDefinition, EditMetadata, type Collection, Definition } from "../definitions.ts";
-import { diagnostic, RequestError, runRequest } from "./telemetry.ts";
+import { diagnostic, RequestError, requireJson, runRequest } from "./telemetry.ts";
 
 type Scope = { collection: Collection; controlId?: string };
 
 const strict = { onExcessProperty: "error" } as const;
 const decodeCreate = Schema.decodeUnknownEffect(CreateDefinition, strict);
 const decodeEdit = Schema.decodeUnknownEffect(EditMetadata, strict);
-const requireJson = (c: Context) => {
-  const mediaType = c.req.header("content-type")?.split(";")[0].trim().toLowerCase();
-  if (mediaType !== "application/json") {
-    return Effect.fail(new RequestError(415, "Use Content-Type: application/json."));
-  }
-  return Effect.tryPromise({
-    try: () => c.req.json<unknown>(),
-    catch: () => new RequestError(422, "Expected a valid JSON body."),
-  });
-};
-
 function requireControl(db: DatabaseSync, { controlId }: Scope) {
   if (controlId !== undefined && !db.prepare("SELECT 1 FROM controls WHERE id = ?").get(controlId)) {
     throw new RequestError(404, "Control does not exist.");

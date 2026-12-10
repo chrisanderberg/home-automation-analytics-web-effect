@@ -4,11 +4,13 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { registerConfiguration } from "./configuration.ts";
 import { openDatabase } from "./database.ts";
+import { registerObservations } from "./observations.ts";
 
 const db = openDatabase(process.env.DATABASE_PATH ?? "data/analytics.sqlite");
 const app = new Hono();
 app.use("/controls/*", bodyLimit({ maxSize: 64 * 1024 }));
 registerConfiguration(app, db);
+registerObservations(app, db);
 app.get("/", serveStatic({ path: "./dist/index.html" }));
 app.get("/assets/*", serveStatic({ root: "./dist" }));
 
