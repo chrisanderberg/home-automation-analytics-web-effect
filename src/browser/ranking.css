@@ -1,0 +1,44 @@
+.report-header, .report-selectors, .report-selectors form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+  align-items: end;
+}
+
+.report-header { justify-content: space-between; }
+.report-header a { color: inherit; }
+
+.report-selectors { margin-bottom: 1.5rem; }
+.report-selectors label { margin: 0; min-width: 0; }
+
+.report-selectors select {
+  display: block;
+  max-width: 100%;
+  margin-top: .2rem;
+  padding: .35rem;
+  font: inherit;
+  color: inherit;
+}
+
+.report-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: white;
+}
+
+.report-table table { width: 100%; border-collapse: collapse; }
+.report-table th, .report-table td {
+  padding: .6rem .7rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+.report-table thead { background: #e5f0e9; }
+.report-table tbody th { font-weight: 600; }
+.report-table tbody td { font-variant-numeric: tabular-nums; }
+.report-table tbody tr:last-child > * { border-bottom: 0; }
+
+.report-evidence { margin-top: 1rem; }
+.report-evidence summary { width: fit-content; cursor: pointer; font-weight: 650; }
+.report-evidence .report-table { margin-top: .5rem; }

@@ -2,6 +2,8 @@ import { Effect, Schema } from "effect";
 import { Command, Runtime, type Update } from "foldkit";
 import type { HtmlBuilder } from "foldkit/html";
 import { childCollections, Collection, Definition, identifierPattern } from "../definitions.ts";
+import { json } from "./json.ts";
+import { runRanking } from "./ranking.ts";
 import "./style.css";
 
 const labels = {
@@ -50,18 +52,6 @@ const controlPage = (id: string) => `/?control=${encodeURIComponent(id)}`;
 const controlsPath = "/controls";
 const controlPath = (id: string) => `${controlsPath}/${encodeURIComponent(id)}`;
 const itemList = Schema.decodeUnknownSync(Schema.Array(Definition));
-
-async function json(path: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(path, { ...init, signal });
-  const body: unknown = await response.json();
-  if (!response.ok) {
-    const message = body && typeof body === "object" && "error" in body && typeof body.error === "string"
-      ? body.error
-      : `Request failed (${response.status}).`;
-    throw new Error(message);
-  }
-  return body;
-}
 
 const failure = (error: unknown): typeof Failed.Type =>
   ({ _tag: "Failed", message: error instanceof Error ? error.message : String(error) });
@@ -188,7 +178,10 @@ function view(model: Model, h: HtmlBuilder<Message>) {
   return {
     title: "Configuration | Home Automation Analytics",
     body: h.div([], [
-      h.header([], [h.div([h.Class("frame")], ["Home Automation Analytics"])]),
+      h.header([], [h.div([h.Class("frame report-header")], [
+        "Home Automation Analytics",
+        h.a([h.Href(controlId ? `/reports?control=${encodeURIComponent(controlId)}` : "/reports")], ["Reports"]),
+      ])]),
       h.main([h.Class("frame")], [
         h.h1([], ["Experiment configuration"]),
         !catalog
@@ -236,19 +229,24 @@ function view(model: Model, h: HtmlBuilder<Message>) {
 }
 
 const controlId = new URLSearchParams(window.location.search).get("control");
-Runtime.run(Runtime.makeApplication({
-  Model,
-  container: document.getElementById("app"),
-  init: (): Update.Return<Model, Message> => ({
-    model: {
-      catalog: null,
-      controlId,
-      editor: controlId === null ? editorFor("controls", null) : null,
-      pending: false,
-      error: null,
-    },
-    commands: [loadCatalog({ controlId })],
-  }),
-  update,
-  view,
-}));
+function runConfiguration() {
+  Runtime.run(Runtime.makeApplication({
+    Model,
+    container: document.getElementById("app"),
+    init: (): Update.Return<Model, Message> => ({
+      model: {
+        catalog: null,
+        controlId,
+        editor: controlId === null ? editorFor("controls", null) : null,
+        pending: false,
+        error: null,
+      },
+      commands: [loadCatalog({ controlId })],
+    }),
+    update,
+    view,
+  }));
+}
+
+if (window.location.pathname === "/reports") runRanking();
+else runConfiguration();

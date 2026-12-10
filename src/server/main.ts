@@ -5,13 +5,17 @@ import { bodyLimit } from "hono/body-limit";
 import { registerConfiguration } from "./configuration.ts";
 import { openDatabase } from "./database.ts";
 import { registerObservations } from "./observations.ts";
+import { registerRankingReport } from "./reports.ts";
 
 const db = openDatabase(process.env.DATABASE_PATH ?? "data/analytics.sqlite");
 const app = new Hono();
 app.use("/controls/*", bodyLimit({ maxSize: 64 * 1024 }));
 registerConfiguration(app, db);
 registerObservations(app, db);
-app.get("/", serveStatic({ path: "./dist/index.html" }));
+registerRankingReport(app, db);
+const serveBrowser = serveStatic({ path: "./dist/index.html" });
+app.get("/", serveBrowser);
+app.get("/reports", serveBrowser);
 app.get("/assets/*", serveStatic({ root: "./dist" }));
 
 const port = Number(process.env.PORT ?? 8080);

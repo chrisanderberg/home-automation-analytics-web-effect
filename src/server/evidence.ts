@@ -79,17 +79,17 @@ export function recordObservation(db: DatabaseSync, control: string, key: string
   }
 }
 
-/** Read observed combinations across all variants of one control, with exact bigint counters. */
-export function readEvidence(db: DatabaseSync, control: string): readonly EvidenceRow[] {
+/** Read observed combinations for one control, optionally restricted to one variant, with exact bigint counters. */
+export function readEvidence(db: DatabaseSync, control: string, variant?: string): readonly EvidenceRow[] {
   if (!db.prepare("SELECT 1 FROM controls WHERE id = ?").get(control)) {
     throw new RequestError(404, "Control does not exist.");
   }
   const query = db.prepare(`
     SELECT ${evidenceFields.join(", ")}
     FROM evidence
-    WHERE control_id = ?
+    WHERE control_id = ? ${variant === undefined ? "" : "AND variant = ?"}
     ORDER BY model, condition, variant
   `);
   query.setReadBigInts(true);
-  return Schema.decodeUnknownSync(Schema.Array(Evidence))(query.all(control));
+  return Schema.decodeUnknownSync(Schema.Array(Evidence))(query.all(...(variant === undefined ? [control] : [control, variant])));
 }
