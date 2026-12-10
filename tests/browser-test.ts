@@ -1,23 +1,22 @@
-import { test } from "@playwright/test";
+import { test as base } from "@playwright/test";
 
-const browserErrors = new WeakMap<object, string[]>();
-
-test.beforeEach(async ({ page }) => {
-  const errors: string[] = [];
-  browserErrors.set(page, errors);
-  page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-});
-
-test.afterEach(async ({ page }, info) => {
-  if (info.status !== info.expectedStatus) {
-    await info.attach("browser-errors", {
-      body: browserErrors.get(page)?.join("\n") || "No browser errors captured",
-      contentType: "text/plain",
+export const test = base.extend<{ browserDiagnostics: void }>({
+  browserDiagnostics: [async ({ page }, use, info) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
     });
-  }
+
+    await use();
+
+    if (info.status !== info.expectedStatus) {
+      await info.attach("browser-errors", {
+        body: errors.join("\n") || "No browser errors captured",
+        contentType: "text/plain",
+      });
+    }
+  }, { auto: true }],
 });
 
-export { expect, test } from "@playwright/test";
+export { expect } from "@playwright/test";

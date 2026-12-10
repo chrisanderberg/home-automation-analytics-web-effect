@@ -25,11 +25,12 @@ export async function withTestDeployment(run) {
     }
   }
 
+  const controller = new AbortController();
   const signals = { SIGINT: 130, SIGTERM: 143 };
   const handlers = Object.entries(signals).map(([signal, status]) => {
     const stop = () => {
-      cleanup();
-      process.exit(status);
+      process.exitCode = status;
+      controller.abort(new Error(`Test deployment interrupted by ${signal}`));
     };
     process.once(signal, stop);
     return [signal, stop];
@@ -38,7 +39,8 @@ export async function withTestDeployment(run) {
   console.log(`Starting test deployment ${project}`);
   try {
     compose("up", "--build", "--detach", "--wait", "--wait-timeout", "60");
-    await run({ compose, appOrigin });
+    controller.signal.throwIfAborted();
+    await run({ compose, appOrigin, signal: controller.signal });
   } catch (error) {
     console.error(error);
     process.exitCode ||= 1;

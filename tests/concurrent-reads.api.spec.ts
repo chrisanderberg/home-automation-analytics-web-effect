@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 
 type Counters = readonly [acceptable: number, unacceptable: number, au: number, ua: number];
 
-function counterFields([acceptable, unacceptable, au, ua]: Counters) {
+function counterFields<Value>(
+  [acceptable, unacceptable, au, ua]: readonly [Value, Value, Value, Value],
+) {
   return {
     acceptable_holding_ms: acceptable,
     unacceptable_holding_ms: unacceptable,
@@ -52,12 +54,7 @@ function ranking(sunset: Counters, [stationary, observed]: readonly [number, num
     reasons: [],
     stationary: stationary.toFixed(6),
     observed: observed.toFixed(6),
-    counters: {
-      acceptable_holding_ms: String(values[0]),
-      unacceptable_holding_ms: String(values[1]),
-      acceptable_to_unacceptable_transitions: String(values[2]),
-      unacceptable_to_acceptable_transitions: String(values[3]),
-    },
+    counters: counterFields([String(values[0]), String(values[1]), String(values[2]), String(values[3])]),
   })).sort((a, b) => a.rank - b.rank);
 }
 
