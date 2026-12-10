@@ -1,0 +1,31 @@
+.comparison-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .7rem;
+}
+.comparison-selection label { margin: 0; min-width: 0; }
+.comparison-selection select {
+  display: block;
+  max-width: 100%;
+  margin-top: .2rem;
+  padding: .35rem;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #81968d;
+  border-radius: .35rem;
+}
+.comparison-scroll { overflow: auto; margin-block: .8rem; }
+.comparison table { border-collapse: collapse; width: 100%; }
+.comparison caption { text-align: left; font-weight: 650; padding-bottom: .4rem; }
+.comparison td, .comparison th {
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  padding: .45rem;
+  font-variant-numeric: tabular-nums;
+}
+.comparison ul { margin: 0; padding-left: 1rem; }
+.comparison summary { cursor: pointer; white-space: nowrap; }
+.comparison details table { margin-block: .45rem; }

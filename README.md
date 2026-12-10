@@ -73,3 +73,11 @@ Use `GET /controls/:control/data.csv` to download all observed combinations for 
 ### Reporting evidence reads
 
 Server-side reporting code can import `readEvidence(db, controlId)` and the `EvidenceRow` type from [`src/server/evidence.ts`](src/server/evidence.ts). The synchronous read returns one row per observed model-condition-variant combination across all variants for the control. Each row uses the CSV field names and all four counters are `bigint`. Keep counters exact when computing ranks. If sending raw counters in JSON, encode them as decimal strings. An existing control with no observations returns an empty array. Missing combinations have no row. An unknown control raises a 404 `RequestError`.
+
+## Review an experiment
+
+In **Reports**, select a control and an evaluation variant, then select **Show report**. The scores table distinguishes stationary acceptability, observed acceptability, and combinations with insufficient or missing evidence. Open **Evidence** to inspect the four counters.
+
+On the configuration page for a control, choose two evaluation variants under **Compare evaluation variants** and select **Compare variants**. Both sides rank the same combinations, limited to those rankable in both variants. Use **Inspect evidence** to see the scores and counters for a row, including combinations excluded from comparison.
+
+To repeat the lighting walkthrough, configure a color control with Sunset and Fixed clock time models and a dimming control with its own model. Submit multiple increments to the color control under each variant. Check that the CSV contains the summed counters for color and only the header for dimming. Inspect the ranking and comparison, recreate the container with the same volume, and repeat those reads.

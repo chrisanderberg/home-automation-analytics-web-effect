@@ -6,12 +6,14 @@ import { registerConfiguration } from "./configuration.ts";
 import { openDatabase } from "./database.ts";
 import { registerObservations } from "./observations.ts";
 import { registerRankingReport } from "./reports.ts";
+import { registerComparison } from "./comparison.ts";
 
 const db = openDatabase(process.env.DATABASE_PATH ?? "data/analytics.sqlite");
 const app = new Hono();
 app.use("/controls/*", bodyLimit({ maxSize: 64 * 1024 }));
 registerConfiguration(app, db);
 registerObservations(app, db);
+registerComparison(app, db);
 registerRankingReport(app, db);
 const serveBrowser = serveStatic({ path: "./dist/index.html" });
 app.get("/", serveBrowser);

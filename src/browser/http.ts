@@ -1,3 +1,5 @@
+export const controlPath = (id: string) => `/controls/${encodeURIComponent(id)}`;
+
 export async function json(path: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
   const response = await fetch(path, { ...init, signal });
   const body: unknown = await response.json();

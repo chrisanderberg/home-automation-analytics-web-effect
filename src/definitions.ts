@@ -4,7 +4,7 @@ export const childCollections = ["models", "conditions", "variants"] as const;
 export const Collection = Schema.Literals(["controls", ...childCollections]);
 export type Collection = typeof Collection.Type;
 
-export const identifierPattern = "[A-Za-z0-9][A-Za-z0-9_-]*";
+export const identifierPattern = "[A-Za-z0-9][A-Za-z0-9_\\-]*";
 export const Identifier = Schema.String.check(Schema.isPattern(new RegExp(`^${identifierPattern}$`, "u")));
 
 const Metadata = Schema.Struct({

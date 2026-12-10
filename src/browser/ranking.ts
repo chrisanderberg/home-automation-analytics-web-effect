@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { Command, Runtime, type Update } from "foldkit";
 import type { HtmlBuilder } from "foldkit/html";
 import { Definition } from "../definitions.ts";
-import { json } from "./json.ts";
+import { json } from "./http.ts";
 import "./ranking.css";
 
 const Counters = Schema.Struct({
