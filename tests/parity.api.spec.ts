@@ -45,7 +45,7 @@ async function submitEvidence(request: APIRequestContext, rows: readonly Observa
   return { path, models, conditions };
 }
 
-test("ranks sunset above fixed clock time with equal observed acceptability", async ({ request }) => {
+test("ranks sunset above fixed clock time with equal observed acceptability", { tag: "@api" }, async ({ request }) => {
   const sunset = ["sunset", "evening", "active", "100", "100", "1", "3"] as const;
   const fixedClock = ["fixed-clock", "evening", "active", "100", "100", "1", "1"] as const;
   const { path } = await submitEvidence(request, [fixedClock, sunset]);
@@ -73,7 +73,7 @@ function referenceRanking(variant: keyof typeof ranking) {
   });
 }
 
-test("matches complete FastAPI reference rankings", async ({ request }) => {
+test("matches complete FastAPI reference rankings", { tag: "@api" }, async ({ request }) => {
   const { path, models, conditions } = await submitEvidence(request, observations);
 
   for (const variant of ["before", "after"] as const) {
@@ -90,7 +90,7 @@ test("matches complete FastAPI reference rankings", async ({ request }) => {
   }
 });
 
-test("matches the FastAPI reference comparison over the shared population", async ({ request }) => {
+test("matches the FastAPI reference comparison over the shared population", { tag: "@api" }, async ({ request }) => {
   const { path } = await submitEvidence(request, observations);
   const before = referenceRanking("before");
   const after = referenceRanking("after");

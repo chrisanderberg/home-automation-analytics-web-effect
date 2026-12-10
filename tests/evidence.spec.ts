@@ -35,7 +35,7 @@ function submit(request: APIRequestContext, path: string, key: string, overrides
   });
 }
 
-test("exports accumulated evidence for one control, including inactive models and overlapping conditions", async ({ request }) => {
+test("exports accumulated evidence for one control, including inactive models and overlapping conditions", { tag: "@api" }, async ({ request }) => {
   const color = await configure(request);
   const dimming = await configure(request);
   const empty = await request.get(`${color}/data.csv`);
@@ -65,7 +65,7 @@ test("exports accumulated evidence for one control, including inactive models an
     "sunset,evening,all-models,900,20,3,1\r\n");
 });
 
-test("preserves signed 64-bit totals and rolls back the entire submission on overflow", async ({ request }) => {
+test("preserves signed 64-bit totals and rolls back the entire submission on overflow", { tag: "@api" }, async ({ request }) => {
   const path = await configure(request);
   const sendLargeCounter = (counterDigits: string) => request.post(`${path}/observations`, {
     headers: { "Content-Type": "application/json", "Idempotency-Key": "large" },
@@ -90,7 +90,7 @@ test("preserves signed 64-bit totals and rolls back the entire submission on ove
     "sunset,evening,all-models,9223372036854775807,20,3,1\r\n");
 });
 
-test("validates observations and counts concurrent submissions once per control and key", async ({ request }) => {
+test("validates observations and counts concurrent submissions once per control and key", { tag: "@api" }, async ({ request }) => {
   const path = await configure(request);
   const other = await configure(request);
   expect((await request.post(`${other}/models`, { data: { id: "foreign" } })).status()).toBe(201);

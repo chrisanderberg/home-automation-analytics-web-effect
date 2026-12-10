@@ -18,18 +18,27 @@ Create an Evening color change control with candidate models such as Sunset and 
 
 The identifier is supplied when creating a definition. Use **Edit metadata** to update its label or description. Add a definition with a new identifier when a model changes materially or an evaluation variant measures something different. Identifiers for models, conditions, and evaluation variants are scoped to their control and collection.
 
-## Run the Chromium tests
+## Run the regression tests
 
-With the Compose service running, install the Node dependencies and the Playwright browser.
+Use Node.js 22.22.0 or later, npm, and Docker with the Compose v2 plugin and a running local Docker daemon. From the repository root, install dependencies and run the fast checks.
 
 ```sh
 npm ci
-npx playwright install chromium
-npm run check
-npm run test:e2e
+npm run test:fast
 ```
 
-Set `BASE_URL` if testing a different host or port. Use a test deployment because the tests create uniquely named definitions. On failure, Playwright reports the named step and saves browser errors, a screenshot, and a trace under `test-results/`. Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
+The fast command checks the hand-calculated and FastAPI reference results through the HTTP API, along with evidence submission, export, and concurrent reads. It runs without a browser installation.
+
+For the full suite, install Playwright's Chromium and its OS dependencies where required. On Linux, `npx playwright install --with-deps chromium` can install both.
+
+```sh
+npx playwright install chromium
+npm test
+```
+
+The full command runs Docker recovery checks, all HTTP tests, and the Chromium tests, including the lighting walkthrough. Each command starts a fresh Compose project on a Docker-assigned loopback port and removes its containers and SQLite volume when it exits. A failure returns a nonzero status and prints the failing check and recent app logs. Playwright saves browser errors, a screenshot, and a trace under `test-results/` on browser test failures. Open a trace with `npx playwright show-trace <path-to-trace.zip>`.
+
+To run only Playwright against an already running test deployment, use `BASE_URL=http://127.0.0.1:8080 npm run test:e2e` with that deployment's address.
 
 ## Read request diagnostics
 

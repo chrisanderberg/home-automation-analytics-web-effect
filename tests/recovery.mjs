@@ -1,12 +1,10 @@
 // Run from the repository root with Node.js and Docker Compose:
 //   node tests/recovery.mjs
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer, request as httpRequest } from "node:http";
+import { withTestDeployment } from "./test-deployment.mjs";
 
-const project = `analytics-recovery-${randomUUID()}`;
 const path = "/controls/evening-light";
 const definitions = [
   ["/controls", "evening-light", "Evening light", "Switch to a warmer color"],
@@ -30,20 +28,6 @@ const rowsAfterLostResponse = [
   originalRows[2],
   originalRows[3],
 ];
-
-function compose(...args) {
-  return execFileSync("docker", ["compose", "-f", "compose.yaml", "-p", project, ...args], {
-    env: { ...process.env, BIND_ADDRESS: "127.0.0.1", HOST_PORT: "0" },
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-  }).trim();
-}
-
-function appOrigin() {
-  const address = compose("port", "app", "8080");
-  assert.match(address, /^127\.0\.0\.1:[1-9]\d*$/, "Compose must publish a loopback port");
-  return `http://${address}`;
-}
 
 function postJson(body, key) {
   const headers = { "Content-Type": "application/json" };
@@ -155,12 +139,7 @@ async function interruptObservation(origin, options, { deliver }) {
   }
 }
 
-function cleanup() {
-  compose("down", "--volumes", "--remove-orphans", "--rmi", "local");
-}
-
-async function run() {
-  compose("up", "--build", "--detach", "--wait", "--wait-timeout", "60");
+export async function runRecovery({ compose, appOrigin }) {
   let origin = appOrigin();
   for (const [collection, id, name, description] of definitions) {
     await request(origin, collection, 201, postJson({ id, name, description }));
@@ -216,26 +195,4 @@ async function run() {
   console.log("SIGKILL recovery preserved configuration, reports, and evidence. Both interrupted submissions contributed exactly once.");
 }
 
-for (const [signal, status] of [["SIGINT", 130], ["SIGTERM", 143]]) {
-  process.once(signal, () => {
-    try {
-      cleanup();
-    } finally {
-      process.exit(status);
-    }
-  });
-}
-
-try {
-  await run();
-} catch (error) {
-  console.error(error);
-  process.exitCode = 1;
-  try {
-    console.error(compose("logs", "--tail", "30", "app"));
-  } catch (logError) {
-    console.error("Could not read application logs:", logError.message);
-  }
-} finally {
-  cleanup();
-}
+if (import.meta.main) await withTestDeployment(runRecovery);

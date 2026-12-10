@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { APIRequestContext } from "@playwright/test";
+import { test as apiTest, type APIRequestContext } from "@playwright/test";
 import { expect, test } from "./browser-test.ts";
 
 async function configure(request: APIRequestContext, models: string[]) {
@@ -30,7 +30,7 @@ async function observe(
   })).status()).toBe(204);
 }
 
-test("comparison API ranks exact ratios over the shared population", async ({ request }) => {
+apiTest("comparison API ranks exact ratios over the shared population", { tag: "@api" }, async ({ request }) => {
   const { path } = await configure(request, ["A", "B", "top", "extra", "invalid"]);
   const trillion = 1_000_000_000_000;
   await observe(request, path, "A", "a", [1, 1, trillion, trillion]);

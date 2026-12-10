@@ -4,7 +4,9 @@
     "build": "vite build",
     "check": "tsc --noEmit",
     "start": "node --experimental-strip-types src/server/main.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:fast": "node tests/run-suite.mjs fast",
+    "test": "node tests/run-suite.mjs full"
   },
   "type": "module",
   "engines": {

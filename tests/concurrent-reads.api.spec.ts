@@ -98,7 +98,7 @@ const snapshots = states.map((state) => {
   };
 });
 
-test("CSV, rankings, and comparison each show a complete committed state during ingestion", async ({ request }) => {
+test("CSV, rankings, and comparison each show a complete committed state during ingestion", { tag: "@api" }, async ({ request }) => {
   const id = `concurrent-reads-${randomUUID()}`;
   const path = `/controls/${id}`;
   expect((await request.post("/controls", { data: { id } })).status()).toBe(201);

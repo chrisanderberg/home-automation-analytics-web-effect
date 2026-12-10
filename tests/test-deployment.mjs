@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+
+export async function withTestDeployment(run) {
+  const project = `analytics-test-${randomUUID()}`;
+  const env = { ...process.env, BIND_ADDRESS: "127.0.0.1", HOST_PORT: "0" };
+  const compose = (...args) => execFileSync(
+    "docker", ["compose", "-f", "compose.yaml", "-p", project, ...args],
+    { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+  ).trim();
+
+  function appOrigin() {
+    const address = compose("port", "app", "8080");
+    assert.match(address, /^127\.0\.0\.1:[1-9]\d*$/, "Compose must publish a loopback port");
+    return `http://${address}`;
+  }
+
+  function cleanup() {
+    try {
+      compose("down", "--volumes", "--remove-orphans", "--rmi", "local");
+    } catch (error) {
+      console.error(`Could not clean up Compose project ${project}: ${error.message}`);
+      process.exitCode ||= 1;
+    }
+  }
+
+  const signals = { SIGINT: 130, SIGTERM: 143 };
+  const handlers = Object.entries(signals).map(([signal, status]) => {
+    const stop = () => {
+      cleanup();
+      process.exit(status);
+    };
+    process.once(signal, stop);
+    return [signal, stop];
+  });
+
+  console.log(`Starting test deployment ${project}`);
+  try {
+    compose("up", "--build", "--detach", "--wait", "--wait-timeout", "60");
+    await run({ compose, appOrigin });
+  } catch (error) {
+    console.error(error);
+    process.exitCode ||= 1;
+    try {
+      console.error(compose("logs", "--tail", "30", "app"));
+    } catch (logError) {
+      console.error(`Could not read application logs: ${logError.message}`);
+    }
+  } finally {
+    cleanup();
+    for (const [signal, stop] of handlers) process.removeListener(signal, stop);
+  }
+}
