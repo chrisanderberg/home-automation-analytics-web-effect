@@ -73,6 +73,8 @@ export function recordObservation(db: DatabaseSync, control: string, key: string
       if (!definition) throw new RequestError(404, "Unknown control or evaluation definition.");
     }
 
+    // Preserve the FastAPI receipt contract: the first valid submission owns the key.
+    // Later valid submissions return 204 even when their evidence differs.
     const submitted = db.prepare(`
       INSERT INTO observation_keys (control_id, key) VALUES (?, ?)
       ON CONFLICT DO NOTHING

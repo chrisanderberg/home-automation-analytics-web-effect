@@ -66,7 +66,7 @@ curl -i http://localhost:8080/controls/evening-color/observations \
   }'
 ```
 
-Send all four counters as JSON integer tokens between 0 and 9223372036854775807, the same signed 64-bit bound as the FastAPI prototype. At least one must be positive. JavaScript clients sending values above `Number.MAX_SAFE_INTEGER` must serialize the digits directly from an exact value such as a `bigint`. A successful submission returns HTTP 204. Use a fresh key for each new increment and reuse its key on retry. A valid repeat with the same control and key returns HTTP 204 without increasing the totals. If a total would exceed the counter limit, the request returns HTTP 409 and leaves all totals and the key untouched.
+Send all four counters as JSON integer tokens between 0 and 9223372036854775807, the same signed 64-bit bound as the FastAPI prototype. At least one must be positive. JavaScript clients sending values above `Number.MAX_SAFE_INTEGER` must serialize the digits directly from an exact value such as a `bigint`. A successful submission returns HTTP 204. Use a fresh key for each new increment and reuse its key on retry. A valid repeat with the same control and key returns HTTP 204 without increasing the totals, even if the retry carries different valid increments. This preserves the FastAPI prototype’s receipt contract. The first valid submission owns the key and defines its contribution. If a total would exceed the counter limit, the request returns HTTP 409 and leaves all totals and the key untouched.
 
 Use `GET /controls/:control/data.csv` to download all observed combinations for one control in model, condition, and variant order. An existing control with no observations returns only the seven-column header.
 

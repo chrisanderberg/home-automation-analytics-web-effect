@@ -113,6 +113,7 @@ test("validates observations and counts concurrent submissions once per control 
     ...Array.from({ length: 8 }, () => submit(request, path, "retry")),
   ]);
   expect(results.map((response) => response.status())).toEqual(Array(16).fill(204));
+  expect((await submit(request, path, "retry", { acceptable_holding_ms: 500 })).status()).toBe(204);
   expect(await (await request.get(`${path}/data.csv`)).text()).toBe(header +
     "sunset,evening,all-models,900,180,27,9\r\n");
 });
