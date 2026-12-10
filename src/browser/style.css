@@ -1,0 +1,44 @@
+:root {
+  color: #182a2c;
+  background: #f4f5f0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  --line: #ccd5ce;
+  --accent: #185b4a;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.frame { width: min(100% - 2rem, 72rem); margin-inline: auto; }
+header { background: #153737; color: #fff; padding-block: 1rem; font-weight: 650; }
+main { padding-block: 2rem; }
+h1, h2, h3, h4, p { margin: 0 0 .6rem; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.15; margin-bottom: 1.6rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.1rem; }
+.workspace { display: grid; grid-template-columns: minmax(15rem, 1fr) 2.4fr; gap: 1.5rem; align-items: start; }
+aside, .control, .collection { background: white; border: 1px solid var(--line); border-radius: .7rem; padding: 1.1rem; min-width: 0; }
+.details { display: grid; gap: 1rem; }
+nav ul, .definitions { list-style: none; margin: 0 0 .8rem; padding: 0; }
+nav a { display: block; padding: .45rem .55rem; border-radius: .3rem; color: var(--accent); overflow-wrap: anywhere; }
+nav a[aria-current="page"] { background: #e5f0e9; font-weight: 700; }
+.section-heading, .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.section-heading { justify-content: space-between; margin-bottom: .6rem; }
+.section-heading h3 { margin: 0; }
+.definitions li { border-top: 1px solid var(--line); padding: .8rem 0 0; margin-bottom: .8rem; }
+code { display: block; overflow-wrap: anywhere; margin-bottom: .65rem; color: #455853; }
+.description { white-space: pre-wrap; overflow-wrap: anywhere; }
+fieldset { margin: .7rem 0; padding: .8rem; border: 1px solid var(--line); border-radius: .4rem; min-width: 0; }
+legend { font-weight: 650; }
+label { display: block; margin-bottom: .75rem; }
+input, textarea { display: block; width: 100%; margin-top: .2rem; padding: .45rem; }
+button, input, textarea { font: inherit; border: 1px solid #81968d; border-radius: .35rem; color: inherit; background: white; }
+button { cursor: pointer; padding: .35rem .65rem; }
+button:disabled { cursor: wait; opacity: .65; }
+.primary { color: white; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 3px solid #176884; outline-offset: 2px; }
+.error { color: #a4232b; }
+
+@media (max-width: 46rem) {
+  .workspace { grid-template-columns: 1fr; }
+}
