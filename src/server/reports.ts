@@ -1,14 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import { Effect } from "effect";
 import type { Hono } from "hono";
-import { readEvidence } from "./evidence.ts";
+import { readEvidence, requireVariant, serializeCounters } from "./evidence.ts";
 import { percentage, rankEvidence } from "./ranking.ts";
-import { diagnostic, RequestError, runRequest } from "./telemetry.ts";
+import { diagnostic, runRequest } from "./telemetry.ts";
 
 function rankingReport(db: DatabaseSync, control: string, variant: string) {
-  if (!db.prepare("SELECT 1 FROM variants WHERE control_id = ? AND id = ?").get(control, variant)) {
-    throw new RequestError(404, "Evaluation variant does not exist for this control.");
-  }
+  requireVariant(db, control, variant);
 
   const ranked = rankEvidence(readEvidence(db, control, variant)).map((row) => ({
     model: row.evidence.model,
@@ -18,12 +16,7 @@ function rankingReport(db: DatabaseSync, control: string, variant: string) {
     reasons: row.reasons,
     stationary: row.stationary && percentage(row.stationary),
     observed: row.observed && percentage(row.observed),
-    counters: {
-      acceptable_holding_ms: String(row.evidence.acceptable_holding_ms),
-      unacceptable_holding_ms: String(row.evidence.unacceptable_holding_ms),
-      acceptable_to_unacceptable_transitions: String(row.evidence.acceptable_to_unacceptable_transitions),
-      unacceptable_to_acceptable_transitions: String(row.evidence.unacceptable_to_acceptable_transitions),
-    },
+    counters: serializeCounters(row.evidence),
   }));
 
   const keys = new Set(ranked.map(({ model, condition }) => `${model}/${condition}`));

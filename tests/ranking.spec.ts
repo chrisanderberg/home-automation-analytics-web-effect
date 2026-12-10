@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./browser-test.ts";
 
 // The tie, precision, and diagnostic rows use the FastAPI prototype's test_reporting.py evidence.
 const evidence = [

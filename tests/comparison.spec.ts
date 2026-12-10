@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
+import { expect, test } from "./browser-test.ts";
 
 async function configure(request: APIRequestContext, models: string[]) {
   const id = `comparison-${randomUUID()}`;

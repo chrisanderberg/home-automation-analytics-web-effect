@@ -81,3 +81,5 @@ In **Reports**, select a control and an evaluation variant, then select **Show r
 On the configuration page for a control, choose two evaluation variants under **Compare evaluation variants** and select **Compare variants**. Both sides rank the same combinations, limited to those rankable in both variants. Use **Inspect evidence** to see the scores and counters for a row, including combinations excluded from comparison.
 
 To repeat the lighting walkthrough, configure a color control with Sunset and Fixed clock time models and a dimming control with its own model. Submit multiple increments to the color control under each variant. Check that the CSV contains the summed counters for color and only the header for dimming. Inspect the ranking and comparison, recreate the container with the same volume, and repeat those reads.
+
+This experiment supports creating definitions and editing their metadata. The FastAPI prototype also has deletion, identity reservation after deletion, and evidence cleanup workflows. This experiment omits those workflows.

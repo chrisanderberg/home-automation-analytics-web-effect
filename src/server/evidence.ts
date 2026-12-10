@@ -28,6 +28,21 @@ export const maximumCounter = 9223372036854775807n;
 export const Evidence = Schema.Struct({ ...dimensions, ...counters });
 export type EvidenceRow = typeof Evidence.Type;
 
+export function serializeCounters(row: EvidenceRow) {
+  return {
+    acceptable_holding_ms: String(row.acceptable_holding_ms),
+    unacceptable_holding_ms: String(row.unacceptable_holding_ms),
+    acceptable_to_unacceptable_transitions: String(row.acceptable_to_unacceptable_transitions),
+    unacceptable_to_acceptable_transitions: String(row.unacceptable_to_acceptable_transitions),
+  };
+}
+
+export function requireVariant(db: DatabaseSync, control: string, variant: string) {
+  if (!db.prepare("SELECT 1 FROM variants WHERE control_id = ? AND id = ?").get(control, variant)) {
+    throw new RequestError(404, "Evaluation variant does not exist for this control.");
+  }
+}
+
 export function createEvidenceTables(db: DatabaseSync) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS evidence (
