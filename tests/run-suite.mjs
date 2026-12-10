@@ -12,8 +12,8 @@ if (mode !== "fast" && mode !== "full") {
 await withTestDeployment(async (deployment) => {
   if (mode === "full") await runRecovery(deployment);
 
+  const baseURL = await deployment.appOrigin();
   deployment.signal.throwIfAborted();
-  const baseURL = deployment.appOrigin();
   console.log(`Running Playwright ${mode} checks against ${baseURL}`);
   const selection = mode === "fast" ? ["--grep", "@api"] : [];
   const playwright = spawn(

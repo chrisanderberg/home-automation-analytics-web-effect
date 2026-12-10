@@ -140,7 +140,7 @@ async function interruptObservation(origin, options, { deliver }) {
 }
 
 export async function runRecovery({ compose, appOrigin }) {
-  let origin = appOrigin();
+  let origin = await appOrigin();
   for (const [collection, id, name, description] of definitions) {
     await request(origin, collection, 201, postJson({ id, name, description }));
   }
@@ -155,11 +155,11 @@ export async function runRecovery({ compose, appOrigin }) {
     ["fixed", 2, "50.000000", "50.000000"],
   ], [["sunset", 0], ["fixed", 0]]);
 
-  const originalContainer = compose("ps", "-q", "app");
+  const originalContainer = await compose("ps", "-q", "app");
   assert.ok(originalContainer, "expected a running application container");
-  compose("up", "--force-recreate", "--detach", "--wait", "--wait-timeout", "60");
-  assert.notEqual(compose("ps", "-q", "app"), originalContainer, "Compose should replace the application container");
-  origin = appOrigin();
+  await compose("up", "--force-recreate", "--detach", "--wait", "--wait-timeout", "60");
+  assert.notEqual(await compose("ps", "-q", "app"), originalContainer, "Compose should replace the application container");
+  origin = await appOrigin();
   assert.deepEqual(await snapshot(origin), beforeRecreation, "state after orderly recreation");
   await request(origin, `${path}/observations`, 204, postJson(observation("fixed", "all", 1), "fixed-all"));
   assert.deepEqual(await snapshot(origin), beforeRecreation, "acknowledged key should still deduplicate");
@@ -175,9 +175,9 @@ export async function runRecovery({ compose, appOrigin }) {
     ["sunset", 2, "75.000000", "50.000000"],
   ], [["fixed", -1], ["sunset", 1]]);
 
-  compose("kill", "-s", "SIGKILL", "app");
-  compose("up", "--detach", "--wait", "--wait-timeout", "60");
-  origin = appOrigin();
+  await compose("kill", "-s", "SIGKILL", "app");
+  await compose("up", "--detach", "--wait", "--wait-timeout", "60");
+  origin = await appOrigin();
   assert.deepEqual(await snapshot(origin), beforeKill, "state after SIGKILL");
   await request(origin, `${path}/observations`, 204, lostResponse);
   assert.deepEqual(await snapshot(origin), beforeKill, "retry after a lost response should preserve totals");
