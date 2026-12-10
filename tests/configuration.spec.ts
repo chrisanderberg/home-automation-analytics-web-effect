@@ -77,3 +77,12 @@ test("manages definitions separately for the two lighting controls", async ({ pa
     await expect(page.getByRole("heading", { name: "Include inactive models" })).toHaveCount(0);
   });
 });
+
+test("uses the identifier for a control saved with an empty name", async ({ page, request }) => {
+  const id = `unnamed-${randomUUID()}`;
+  expect((await request.post("/controls", { data: { id, name: "" } })).status()).toBe(201);
+  await page.goto("/");
+  await page.getByRole("link", { name: id, exact: true }).click();
+  await expect(page.getByRole("heading", { name: id, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Edit control ${id}`, exact: true })).toBeVisible();
+});

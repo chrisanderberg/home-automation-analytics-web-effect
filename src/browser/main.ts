@@ -175,7 +175,7 @@ function definitionDetails(h: HtmlBuilder<Message>, collection: Collection, defi
     definition.description ? h.p([h.Class("description")], [definition.description]) : null,
     h.button([
       h.Type("button"), h.Disabled(pending), h.OnClick({ _tag: "Edit", collection, definition }),
-      h.AriaLabel(`Edit ${labels[collection][0]} ${definition.name ?? definition.id}`),
+      h.AriaLabel(`Edit ${labels[collection][0]} ${definition.name || definition.id}`),
     ], ["Edit metadata"]),
   ];
 }
@@ -200,7 +200,7 @@ function view(model: Model, h: HtmlBuilder<Message>) {
                 h.h2([], ["Controls"]),
                 catalog.controls.length ? h.ul([], catalog.controls.map((control) => h.li([h.Key(control.id)], [
                   h.a([h.Href(controlPage(control.id)), h.AriaCurrent(control.id === controlId ? "page" : "false")],
-                    [control.name ?? control.id]),
+                    [control.name || control.id]),
                 ]))) : h.p([], ["No controls yet."]),
               ]),
               editor?.collection === "controls" && !editor.originalId ? null : addButton(h, "controls", pending),
@@ -210,7 +210,7 @@ function view(model: Model, h: HtmlBuilder<Message>) {
               !selected
                 ? h.p([], [controlId ? "Control does not exist. Select a listed control." : "Select a control to manage its definitions."])
                 : h.section([h.Class("control")], [
-                  h.h2([], [selected.name ?? selected.id]),
+                  h.h2([], [selected.name || selected.id]),
                   ...definitionDetails(h, "controls", selected, pending),
                   editor?.collection === "controls" && editor.originalId ? editorView(h, editor, pending, error) : null,
                 ]),
@@ -225,7 +225,7 @@ function view(model: Model, h: HtmlBuilder<Message>) {
                 editor?.collection === collection ? editorView(h, editor, pending, error) : null,
                 catalog[collection].length
                   ? h.ul([h.Class("definitions")], catalog[collection].map((item) => h.li([h.Key(item.id)], [
-                    h.h4([], [item.name ?? item.id]),
+                    h.h4([], [item.name || item.id]),
                     ...definitionDetails(h, collection, item, pending),
                   ])))
                   : h.p([], [`No ${labels[collection][1].toLowerCase()} yet.`]),
