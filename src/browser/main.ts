@@ -2,6 +2,8 @@ import { Effect, Schema } from "effect";
 import { Command, Runtime, type Update } from "foldkit";
 import type { HtmlBuilder } from "foldkit/html";
 import { childCollections, Collection, Definition, identifierPattern } from "../definitions.ts";
+import { controlPath, json } from "./http.ts";
+import { ComparisonState, ComparisonMessage, initialComparison, updateComparison, comparisonView } from "./comparison.ts";
 import "./style.css";
 
 const labels = {
@@ -28,6 +30,7 @@ const Catalog = Schema.Struct({
   variants: Schema.Array(Definition),
 });
 const Model = Schema.Struct({
+  comparison: ComparisonState,
   catalog: Schema.NullOr(Catalog),
   controlId: Schema.NullOr(Schema.String),
   editor: Schema.NullOr(Editor),
@@ -42,26 +45,13 @@ const Saved = Schema.TaggedStruct("Saved", {});
 const Edit = Schema.TaggedStruct("Edit", { collection: Collection, definition: Schema.NullOr(Definition) });
 const Changed = Schema.TaggedStruct("Changed", { field: MetadataField, value: Schema.String });
 const Message = Schema.Union([
-  Loaded, Failed, Saved, Edit, Changed, Schema.TaggedStruct("Submit", {}), Schema.TaggedStruct("Cancel", {}),
+  ComparisonMessage, Loaded, Failed, Saved, Edit, Changed, Schema.TaggedStruct("Submit", {}), Schema.TaggedStruct("Cancel", {}),
 ]);
-type Message = typeof Message.Type;
+export type Message = typeof Message.Type;
 
 const controlPage = (id: string) => `/?control=${encodeURIComponent(id)}`;
 const controlsPath = "/controls";
-const controlPath = (id: string) => `${controlsPath}/${encodeURIComponent(id)}`;
 const itemList = Schema.decodeUnknownSync(Schema.Array(Definition));
-
-async function json(path: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(path, { ...init, signal });
-  const body: unknown = await response.json();
-  if (!response.ok) {
-    const message = body && typeof body === "object" && "error" in body && typeof body.error === "string"
-      ? body.error
-      : `Request failed (${response.status}).`;
-    throw new Error(message);
-  }
-  return body;
-}
 
 const failure = (error: unknown): typeof Failed.Type =>
   ({ _tag: "Failed", message: error instanceof Error ? error.message : String(error) });
@@ -118,6 +108,13 @@ function editorFor(collection: Collection, definition: Definition | null): Edito
 
 function update(model: Model, message: Message): Update.Return<Model, Message> {
   switch (message._tag) {
+    case "ComparisonSelected":
+    case "ComparisonRequested":
+    case "ComparisonLoaded":
+    case "ComparisonFailed": {
+      const result = updateComparison(model.comparison, message, model.controlId);
+      return { model: { ...model, comparison: result.model }, commands: result.commands };
+    }
     case "Loaded":
       return { model: { ...model, catalog: message.catalog } };
     case "Failed":
@@ -213,6 +210,7 @@ function view(model: Model, h: HtmlBuilder<Message>) {
                   ...definitionDetails(h, "controls", selected, pending),
                   editor?.collection === "controls" && editor.originalId ? editorView(h, editor, pending, error) : null,
                 ]),
+              selected ? comparisonView(h, model.comparison, catalog.variants) : null,
               ...(selected ? childCollections.map((collection) => h.section([
                 h.Key(collection), h.Class("collection"), h.AriaLabel(labels[collection][1]),
               ], [
@@ -241,6 +239,7 @@ Runtime.run(Runtime.makeApplication({
   container: document.getElementById("app"),
   init: (): Update.Return<Model, Message> => ({
     model: {
+      comparison: initialComparison,
       catalog: null,
       controlId,
       editor: controlId === null ? editorFor("controls", null) : null,
