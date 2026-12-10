@@ -66,6 +66,7 @@ test("manages definitions separately for the two lighting controls", async ({ pa
     const edit = page.getByRole("form", { name: "Edit evaluation variant", exact: true });
     await edit.getByLabel("Description").fill("Observe the model driving the control.");
     await edit.getByRole("button", { name: "Save metadata" }).click();
+    await expect(edit).toHaveCount(0);
     await expect(page.getByText("Observe the model driving the control.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Include inactive models" })).toBeVisible();
   });

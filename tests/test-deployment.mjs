@@ -5,10 +5,11 @@ import { randomUUID } from "node:crypto";
 export async function withTestDeployment(run) {
   const project = `analytics-test-${randomUUID()}`;
   const env = { ...process.env, BIND_ADDRESS: "127.0.0.1", HOST_PORT: "0" };
-  const compose = (...args) => execFileSync(
+  const runCompose = (args, timeout) => execFileSync(
     "docker", ["compose", "-f", "compose.yaml", "-p", project, ...args],
-    { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+    { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout, killSignal: "SIGKILL" },
   ).trim();
+  const compose = (...args) => runCompose(args);
 
   function appOrigin() {
     const address = compose("port", "app", "8080");
@@ -18,7 +19,7 @@ export async function withTestDeployment(run) {
 
   function cleanup() {
     try {
-      compose("down", "--volumes", "--remove-orphans", "--rmi", "local");
+      runCompose(["down", "--volumes", "--remove-orphans", "--rmi", "local"], 30_000);
     } catch (error) {
       console.error(`Could not clean up Compose project ${project}: ${error.message}`);
       process.exitCode ||= 1;
@@ -51,7 +52,7 @@ export async function withTestDeployment(run) {
     console.error(error);
     process.exitCode ||= 1;
     try {
-      console.error(compose("logs", "--tail", "30", "app"));
+      console.error(runCompose(["logs", "--tail", "30", "app"], 10_000));
     } catch (logError) {
       console.error(`Could not read application logs: ${logError.message}`);
     }
