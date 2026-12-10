@@ -26,13 +26,19 @@ export async function withTestDeployment(run) {
   }
 
   const controller = new AbortController();
+  let shutdownDeadline;
   const signals = { SIGINT: 130, SIGTERM: 143 };
   const handlers = Object.entries(signals).map(([signal, status]) => {
     const stop = () => {
+      if (controller.signal.aborted) return;
       process.exitCode = status;
+      shutdownDeadline = setTimeout(() => {
+        cleanup();
+        process.exit(status);
+      }, 5_000);
       controller.abort(new Error(`Test deployment interrupted by ${signal}`));
     };
-    process.once(signal, stop);
+    process.on(signal, stop);
     return [signal, stop];
   });
 
@@ -50,6 +56,7 @@ export async function withTestDeployment(run) {
       console.error(`Could not read application logs: ${logError.message}`);
     }
   } finally {
+    clearTimeout(shutdownDeadline);
     cleanup();
     for (const [signal, stop] of handlers) process.removeListener(signal, stop);
   }
