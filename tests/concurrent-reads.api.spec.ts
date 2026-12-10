@@ -145,16 +145,23 @@ test("CSV, rankings, and comparison each show a complete committed state during 
   await test.step("Read the seeded evidence and reports", async () => {
     await Promise.all(reads(snapshots.slice(0, 1)));
   });
-  for (const [index, [variant, counters]] of increments.entries()) {
-    await test.step(`Race reports against increment ${index + 1} in ${variant}`, async () => {
-      const read = () => reads(snapshots.slice(index, index + 2));
-      const write = () => submit(`increment-${index + 1}`, "sunset", variant, counters);
-      // Vary which requests start first without awaiting them. Each round ends
-      // before the next write starts, bounding the complete states a GET can see.
-      const pending = index % 2 === 0 ? [write(), ...read()] : [...read(), write()];
-      await Promise.all(pending);
-    });
-  }
+  await test.step("Read reports across a sequence of ingestion commits", async () => {
+    const pendingReads: Promise<void>[] = [];
+    try {
+      for (const [index, [variant, counters]] of increments.entries()) {
+        // Reads can outlive this write and overlap later writes. Only the writes
+        // are ordered. A new read can see the current prefix or a later one.
+        const batch = reads(snapshots.slice(index));
+        // Attach a rejection handler immediately and report the failure when
+        // draining the batch, even if a later write is still in flight.
+        for (const read of batch) void read.catch(() => {});
+        pendingReads.push(...batch);
+        await submit(`increment-${index + 1}`, "sunset", variant, counters);
+      }
+    } finally {
+      await Promise.all(pendingReads);
+    }
+  });
   await test.step("Verify exact final totals, scores, and ranks", async () => {
     await Promise.all(reads(snapshots.slice(-1)));
   });
