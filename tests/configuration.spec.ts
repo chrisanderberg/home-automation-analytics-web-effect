@@ -41,3 +41,9 @@ test("configures warming and dimming independently from home", async ({ page }) 
     await expect(page.getByRole("heading", { name: label, exact: true })).toHaveCount(0);
   }
 });
+
+test("shows the HTTP status for a non-JSON load failure", async ({ page }) => {
+  await page.route("**/controls", (route) => route.fulfill({ status: 503, body: "Unavailable" }));
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toHaveText("Request failed (503).");
+});

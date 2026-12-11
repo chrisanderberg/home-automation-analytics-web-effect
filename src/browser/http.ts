@@ -4,16 +4,20 @@ import { Definition, type childCollections } from "../definitions.ts";
 export const controlsPath = "/controls";
 export const controlPath = (id: string) => `${controlsPath}/${encodeURIComponent(id)}`;
 
-export async function json(path: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
+export async function request(path: string, signal: AbortSignal, init?: RequestInit): Promise<Response> {
   const response = await fetch(path, { ...init, signal });
-  const body: unknown = await response.json();
   if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
     const message = body && typeof body === "object" && "error" in body && typeof body.error === "string"
       ? body.error
       : `Request failed (${response.status}).`;
     throw new Error(message);
   }
-  return body;
+  return response;
+}
+
+async function json(path: string, signal: AbortSignal): Promise<unknown> {
+  return (await request(path, signal)).json();
 }
 
 export const Definitions = Schema.Array(Definition);

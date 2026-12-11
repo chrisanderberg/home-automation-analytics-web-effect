@@ -92,3 +92,19 @@ test("ranks the selected variant exactly and retains the full grid when switchin
   await cell("fixed", 1).getByRole("button", { name: "Unrankable" }).click();
   await expect(evidence.getByText("No user-initiated transitions.")).toBeVisible();
 });
+
+test("shows the configured axis when the other axis is empty", async ({ page, request }) => {
+  for (const [collection, name, role] of [
+    ["models", "sunset", "rowheader"],
+    ["conditions", "occupied", "columnheader"],
+  ] as const) {
+    const id = `one-axis-${randomUUID()}`;
+    const path = `/controls/${id}`;
+    expect((await request.post("/controls", { data: { id } })).status()).toBe(201);
+    expect((await request.post(`${path}/${collection}`, { data: { id: name } })).status()).toBe(201);
+    expect((await request.post(`${path}/variants`, { data: { id: "before" } })).status()).toBe(201);
+
+    await page.goto(`/?control=${id}&report=rank`);
+    await expect(page.getByRole(role, { name, exact: true })).toBeVisible();
+  }
+});

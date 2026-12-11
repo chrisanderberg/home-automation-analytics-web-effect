@@ -34,11 +34,12 @@ async function loadEvidence(path: string, signal: AbortSignal) {
 
 async function loadReportData(controlId: string, signal: AbortSignal): Promise<typeof ReportData.Type> {
   const path = controlPath(controlId);
-  const [models, conditions, variants, evidence] = await Promise.all([
+  // Read evidence first so every referenced definition exists by the time we load the axes.
+  const evidence = await loadEvidence(path, signal);
+  const [models, conditions, variants] = await Promise.all([
     listDefinitions(controlId, "models", signal),
     listDefinitions(controlId, "conditions", signal),
     listDefinitions(controlId, "variants", signal),
-    loadEvidence(path, signal),
   ]);
   return { models, conditions, variants, evidence };
 }

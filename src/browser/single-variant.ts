@@ -60,7 +60,7 @@ function evidenceDetails(
 
 function rankGrid(h: HtmlBuilder<Message>, report: typeof ReportData.Type, variant: string, selected: string | null) {
   const { models, conditions } = report;
-  if (!models.length || !conditions.length) {
+  if (!models.length && !conditions.length) {
     return h.p([], ["Configure at least one model and one condition to view the grid."]);
   }
 
@@ -77,6 +77,9 @@ function rankGrid(h: HtmlBuilder<Message>, report: typeof ReportData.Type, varia
   const selectedCondition = result && conditionLabels.get(result.row.condition);
 
   return h.div([], [
+    !models.length || !conditions.length
+      ? h.p([], ["Configure at least one model and one condition to rank combinations."])
+      : null,
     h.div([h.Class("rank-legend")], [
       h.div([h.Class("rank-scale")], [
         h.span([], ["Best rank"]),

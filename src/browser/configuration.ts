@@ -3,7 +3,7 @@ import { Command, Runtime, type Update } from "foldkit";
 import type { HtmlBuilder } from "foldkit/html";
 import { childCollections, Collection, Definition, identifierPattern } from "../definitions.ts";
 import { definitionLabels } from "./definition-labels.ts";
-import { controlPath, controlsPath, Definitions, failureMessage, json, listControls, listDefinitions } from "./http.ts";
+import { controlPath, controlsPath, Definitions, failureMessage, listControls, listDefinitions, request } from "./http.ts";
 import { appHeader, controlNavigation, controlPage, reportNavigation } from "./navigation.ts";
 
 const labels = {
@@ -79,7 +79,7 @@ const saveDefinition = Command.define("SaveDefinition", {
       const base = collection === "controls" || !controlId ? controlsPath : `${controlPath(controlId)}/${collection}`;
       const path = originalId ? `${base}/${encodeURIComponent(originalId)}` : base;
       const metadata = { name: name || null, description: description || null };
-      await json(path, signal, {
+      await request(path, signal, {
         method: originalId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(originalId ? metadata : { id, ...metadata }),
