@@ -36,3 +36,32 @@ npm test
 ```
 
 After installing dependencies, set `TEST_BASE_URL` to an empty Docker deployment to run the same Chromium test there. The test creates warming and dimming definitions.
+
+## Submit observations and export evidence
+
+Register the control, model, condition, and evaluation variant before sending increments. The external control system determines observation eligibility and classifies each holding duration. Submit a separate increment for each eligible model-condition combination, including inactive models allowed by the evaluation variant and any overlapping conditions. Count a transition only when a user changes the control and the change switches acceptability for the same model proposal and eligibility captured immediately before the action.
+
+For example, with the identifiers below registered, submit the time spent in each state in milliseconds and the transition count in each direction.
+
+```sh
+curl -i http://localhost:18082/controls/evening-color/observations \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: color-observation-0001' \
+  -d '{
+    "model": "sunset",
+    "condition": "occupied",
+    "variant": "all-models",
+    "acceptable_holding_ms": 900000,
+    "unacceptable_holding_ms": 100000,
+    "acceptable_to_unacceptable_transitions": 9,
+    "unacceptable_to_acceptable_transitions": 1
+  }'
+```
+
+Send all four counters as JSON integer tokens between 0 and 9223372036854775807, the same signed 64-bit bound as the FastAPI prototype. At least one must be positive. JavaScript clients sending values above `Number.MAX_SAFE_INTEGER` must serialize the digits directly from an exact value such as a `bigint`. A successful submission returns HTTP 204. Use a fresh key for each new increment and reuse its key on retry. A repeat with the same control, key, and increments returns HTTP 204 without increasing the totals. Reusing a key with a different observation returns HTTP 409. If a total would exceed the counter limit, the request returns HTTP 409 and leaves all totals and the key untouched.
+
+Use `GET /controls/:control/data.csv` to download all observed combinations for one control in model, condition, and variant order. An existing control with no observations returns only the seven-column header.
+
+### Reporting evidence reads
+
+Server-side reporting code can import `readEvidence(db, controlId)` and the `EvidenceRow` type from [`src/server/evidence.ts`](src/server/evidence.ts). The synchronous read returns one row per observed model-condition-variant combination across all variants for the control. Each row uses the CSV field names and all four counters are `bigint`. Keep counters exact when computing ranks. If sending raw counters in JSON, encode them as decimal strings. An existing control with no observations returns an empty array. Missing combinations have no row. An unknown control raises a 404 `RequestError`.

@@ -28,12 +28,12 @@ export function runRequest<A>(
   c: Context,
   operation: string,
   action: Effect.Effect<A, unknown>,
-  status: 200 | 201,
+  status: 200 | 201 | 204,
   render?: (value: A) => Response,
 ) {
   return Effect.runPromise(action.pipe(
     Effect.matchEffect({
-      onSuccess: (value) => Effect.sync(() => render ? render(value) : c.json(value, status)),
+      onSuccess: (value) => Effect.sync(() => render ? render(value) : status === 204 ? c.body(null, 204) : c.json(value, status)),
       onFailure: (error): Effect.Effect<Response> => error instanceof RequestError
         ? Effect.succeed(c.json({ error: error.message }, error.status))
         : Effect.logError(error).pipe(

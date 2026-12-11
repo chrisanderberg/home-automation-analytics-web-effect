@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { childCollections } from "../definitions.ts";
+import { createEvidenceTables } from "./evidence.ts";
 
 export function openDatabase(path: string): DatabaseSync {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -25,5 +26,6 @@ export function openDatabase(path: string): DatabaseSync {
       ) STRICT;
     `);
   }
+  createEvidenceTables(db);
   return db;
 }
