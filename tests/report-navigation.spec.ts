@@ -1,13 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
 test("finds and switches reports for a selected control without observations", async ({ page, request }) => {
-  const control = { id: "report-navigation", name: "Report navigation control" };
+  const id = `report-navigation-${randomUUID()}`;
+  const control = { id, name: id };
   const created = await request.post("/controls", { data: control });
   expect(created.status()).toBe(201);
 
   await page.goto("/");
   const controls = page.getByRole("navigation", { name: "Controls" });
-  const selected = controls.getByRole("link", { name: control.name });
+  const selected = controls.getByRole("link", { name: control.name, exact: true });
   await selected.click();
 
   const reports = page.getByRole("navigation", { name: "Reports" });
