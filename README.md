@@ -65,3 +65,7 @@ Use `GET /controls/:control/data.csv` to download all observed combinations for 
 ### Reporting evidence reads
 
 Server-side reporting code can import `readEvidence(db, controlId)` and the `EvidenceRow` type from [`src/server/evidence.ts`](src/server/evidence.ts). The synchronous read returns one row per observed model-condition-variant combination across all variants for the control. Each row uses the CSV field names and all four counters are `bigint`. Keep counters exact when computing ranks. If sending raw counters in JSON, encode them as decimal strings. An existing control with no observations returns an empty array. Missing combinations have no row. An unknown control raises a 404 `RequestError`.
+
+## Try the lighting decision
+
+Use the [lighting operator trial](.scratch/one-shot-02/trial/README.md) to compare strategies on sample evidence.
