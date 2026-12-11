@@ -10,9 +10,17 @@ The web app helps operators evaluate home automation strategies. It collects evi
 - Make one control’s evidence available as CSV through the API.
 - Provide interactive browser reports. Operators can view ranked model-condition performance within one evaluation variant and compare how rankings change across two variants.
 
+## Browser reports
+
+From home, an operator can select a control and find both report choices together: rank within one evaluation variant or compare two evaluation variants. Switching reports retains the control. The implementer chooses labels, layout, and routes.
+
+The single-variant overview is a grid. Its rows include every model associated with the control and its columns include every associated condition, even when a whole row or column has no observations. Changing the variant changes the cell contents and preserves both axes. Each rankable cell shows its competition rank among all rankable combinations in the variant. Give missing observations and observed but unrankable combinations distinct, visible labels or symbols.
+
+Keep the numeric rank readable and use a green–yellow–red gradient to show relative rank. An exact-score tie group shares the color at the midpoint of the positions it occupies. Include a legend explaining the scale. Let the operator inspect supporting scores, evidence counters, and diagnostics.
+
 ## Technical direction
 
-Use TypeScript and Effect for the application, Foldkit for the browser UI, and Alchemy for infrastructure. Define individual browser interactions when specifying the workflows they support.
+Use TypeScript and Effect for the application, Foldkit for the browser UI, and Alchemy to deploy the app to Docker on a homelab. The implementer chooses the database and how the app accesses it. Verify that running the documented Alchemy deployment command brings up a working app on Docker. Define individual browser interactions when specifying the workflows they support.
 
 ## Prototype references
 

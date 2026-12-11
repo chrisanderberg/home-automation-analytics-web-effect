@@ -10,7 +10,7 @@ During `implement-spec`, run CodeRabbit directly on the integrated changes befor
 
 ## Agent skills
 
-Use `grill-with-docs` to work through requirements with the operator and consult the reference prototypes. Use `to-spec` to capture agreed outcomes and observable acceptance criteria. For ticketed development, use `to-tickets` and `implement-spec`.
+During `grill-with-docs`, walk a representative prototype task from its normal entry point with the operator. In `to-spec`, describe what the operator needs to find, see, and decide. Carry explicit project requirements into the spec and tickets unless the operator agrees to change them. Specify shared navigation before splitting related screens into tickets with `to-tickets`. Use `implement-spec` for implementation.
 
 - For publishing, fetching, and closing local specs and tickets, read `docs/agents/issue-tracker.md`.
 - For triage status values, read `docs/agents/triage-labels.md`.
@@ -24,6 +24,8 @@ Capture the operator's requirements on `one-shot` before development. Record whi
 
 ## Evaluating a one-shot
 
-At handoff, give the operator a repeatable trial from a fresh checkout using sample evidence. Include the commands, what to inspect, the expected result, and how to remove trial data. Give the operator a way to judge whether the result answers their automation question as well as a way to check numerical correctness.
+At handoff, give the operator a repeatable trial from a fresh checkout using sample evidence. Include startup commands and cleanup. Give the operator the task and home URL first. Provide expected results separately so the operator can try finding both reports unaided. Give the operator a way to judge whether the result answers their automation question as well as a way to check numerical correctness.
 
-After the operator tries it, compare their feedback with the acceptance criteria and the friction log. For each consequential mismatch, identify what earlier guidance would have helped the next agent, or record the open question if the requirement is still unsettled. Bring those lessons to main as focused edits to project goals, vocabulary, examples, and workflow instructions. Keep the implementation and its experiment-specific tests on the experiment branch. As requirements settle, an implementation-independent executable contract can join the docs on main when the operator agrees on the behavior it guarantees.
+For the reporting trial, populate a control with several models and conditions. Include an exact tie, a missing cell, a model with no observations, and a condition with no observations. Ask the operator to find both reports, scan the grid to identify which models lead under each condition where ranks exist, and inspect the evidence for one result.
+
+After the operator tries it, compare their feedback with the spec, acceptance criteria, tests, and friction log. For each consequential mismatch, identify what earlier guidance would have helped the next agent, or record the open question if the requirement is still unsettled. Present specific proposed edits for discussion and wait for operator approval before editing files or committing retrospective outcomes. Bring approved lessons to `main` as focused edits to project goals, vocabulary, examples, and workflow instructions. Keep the implementation and its experiment-specific tests on the experiment branch. As requirements settle, an implementation-independent executable contract can join the docs on main when the operator agrees on the behavior it guarantees.
