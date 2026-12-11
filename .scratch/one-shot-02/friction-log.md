@@ -13,3 +13,11 @@
 - The port change replaced the container under a new name and kept the same volume. Looking up the old name after redeployment failed, so the replacement was inspected by its stage. The browser and CSV checks passed again on the new port with setup disabled. Alchemy destroy removed the trial container, volume, and image.
 - A second fresh checkout under `/tmp` hit filesystem write error -122 during dependency installation. A checkout and temporary directory on the home filesystem let verification continue.
 - Operator feedback is pending. Chromium established that both reports can be reached from home and that their results match the sample. The unaided human trial is still needed to judge discoverability and the usefulness of the evidence.
+
+## Integrated CodeRabbit verification
+
+- The runtime image does not need src/report-ranking.ts. Its only importers are src/browser/single-variant.ts and src/browser/comparison.ts. Vite bundles both. All ten Playwright tests, including both reports, passed against the Alchemy Docker image.
+- formatPercent handles the sign separately from the magnitude. A direct Node assertion on -1/8 returned -12.50%. tests/comparison.spec.ts verifies negative, positive, and zero percentage-point change in the UI.
+- assessEvidence returns an exact ratio object for valid zero stationary acceptability. A direct Node assertion with equal positive durations and one transition only into unacceptable verified numerator 0n, denominator 100n, and the one-direction warning.
+- tests/configuration.spec.ts now generates unique control IDs and display names per test invocation, including reruns against a persistent database.
+- The README documents JSON integer tokens as the observation counter contract. Forms such as 100.0 and 1e2 are outside that contract. Canonical integer tokens are decoded exactly before they can round through a JavaScript Number. tests/evidence.spec.ts verifies exact large integers and the signed 64-bit bound.

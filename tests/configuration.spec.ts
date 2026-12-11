@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 async function create(page: Page, kind: string, id: string, name: string, description: string) {
@@ -11,13 +12,15 @@ async function create(page: Page, kind: string, id: string, name: string, descri
 }
 
 test("configures warming and dimming independently from home", async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const warmingName = `Warming ${suffix}`;
   await page.goto("/");
-  await create(page, "control", "warming", "Warming", "Switch the lights to warm white.");
+  await create(page, "control", `warming-${suffix}`, warmingName, "Switch the lights to warm white.");
   await create(page, "model", "sunset", "Sunset", "Switch at local sunset.");
   await create(page, "condition", "weekend", "Weekend", "Saturday or Sunday.");
   await create(page, "evaluation variant", "strict", "Strict", "Count a manual override within 30 minutes.");
 
-  await create(page, "control", "dimming", "Dimming", "Reduce light intensity.");
+  await create(page, "control", `dimming-${suffix}`, `Dimming ${suffix}`, "Reduce light intensity.");
   await create(page, "model", "sunset", "Dusk dimming", "Dim to 30 percent at sunset.");
   await create(page, "condition", "occupied", "Occupied", "Someone is home.");
   await create(page, "evaluation variant", "baseline", "Baseline", "Count any manual override.");
@@ -30,7 +33,7 @@ test("configures warming and dimming independently from home", async ({ page }) 
   await expect(page.getByText("Dim to 30 percent when the sun sets.", { exact: true })).toBeVisible();
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Warming" }).click();
+  await page.getByRole("link", { name: warmingName, exact: true }).click();
   for (const label of ["Sunset", "Weekend", "Strict"]) {
     await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
   }
