@@ -1,0 +1,23 @@
+.rank-legend { font-size: .9rem; }
+.rank-scale { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.rank-gradient {
+  width: 7rem;
+  height: .75rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: linear-gradient(to right, #9fd6a7, #fade7e, #ee9a9b);
+}
+.rank-grid { overflow: auto; margin: 1rem 0; }
+.rank-grid table { width: 100%; border-collapse: collapse; }
+.rank-grid th, .rank-grid td { padding: .5rem; border: 1px solid var(--line); text-align: left; }
+.rank-grid th { background: #f4f5f0; }
+.rank-grid td { min-width: 7rem; }
+.rank-grid button { width: 100%; min-height: 2.75rem; font-weight: 650; }
+.rank-grid button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -3px; }
+.rank-grid button:focus-visible { outline: 3px solid #176884; outline-offset: 2px; }
+.rank-grid small { display: block; font-weight: 500; }
+.rank-missing { color: #455853; font-size: .9rem; }
+.rank-evidence { padding: .85rem; border: 1px solid var(--line); border-radius: .35rem; }
+.rank-evidence dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .7rem; }
+.rank-evidence dt { font-size: .9rem; }
+.rank-evidence dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

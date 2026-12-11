@@ -1,7 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import { Effect, Schema } from "effect";
 import type { Hono } from "hono";
-import { counterFields, Evidence, evidenceFields, maximumCounter, readEvidence, recordObservation } from "./evidence.ts";
+import { counterFields, Evidence, evidenceFields } from "../evidence.ts";
+import { maximumCounter, readEvidence, recordObservation } from "./evidence.ts";
 import { databaseOperation, RequestError, requireJson, runRequest } from "./requests.ts";
 
 const decodeObservation = Schema.decodeUnknownEffect(Evidence, { onExcessProperty: "error" });

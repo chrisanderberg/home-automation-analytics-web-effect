@@ -1,32 +1,17 @@
 import type { DatabaseSync } from "node:sqlite";
 import { Schema } from "effect";
-import { Identifier } from "../definitions.ts";
+import { counterFields, dimensionFields, Evidence, evidenceFields, type EvidenceRow } from "../evidence.ts";
 import { RequestError } from "./requests.ts";
 
-const dimensions = {
-  model: Identifier,
-  condition: Identifier,
-  variant: Identifier,
-};
-const counters = {
-  acceptable_holding_ms: Schema.BigInt,
-  unacceptable_holding_ms: Schema.BigInt,
-  acceptable_to_unacceptable_transitions: Schema.BigInt,
-  unacceptable_to_acceptable_transitions: Schema.BigInt,
-};
+export type { EvidenceRow } from "../evidence.ts";
 
 const dimensionTables = {
   model: "models",
   condition: "conditions",
   variant: "variants",
 } as const;
-const dimensionFields = Object.keys(dimensions) as (keyof typeof dimensions)[];
-export const counterFields = Object.keys(counters) as (keyof typeof counters)[];
-export const evidenceFields = [...dimensionFields, ...counterFields];
-export const maximumCounter = 9223372036854775807n;
 
-export const Evidence = Schema.Struct({ ...dimensions, ...counters });
-export type EvidenceRow = typeof Evidence.Type;
+export const maximumCounter = 9223372036854775807n;
 
 export function createEvidenceTables(db: DatabaseSync) {
   db.exec(`
