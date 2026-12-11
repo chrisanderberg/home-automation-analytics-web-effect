@@ -2,8 +2,8 @@ import { Effect, Schema } from "effect";
 import { Command, Runtime, type Update } from "foldkit";
 import type { HtmlBuilder } from "foldkit/html";
 import { childCollections, Collection, Definition, identifierPattern } from "../definitions.ts";
-import { controlPath, json } from "./http.ts";
-import "./style.css";
+import { controlPath, controlsPath, failureMessage, json, listControls } from "./http.ts";
+import { appHeader, controlNavigation, controlPage, reportNavigation } from "./navigation.ts";
 
 const labels = {
   controls: ["control", "Controls"],
@@ -47,19 +47,17 @@ const Message = Schema.Union([
 ]);
 export type Message = typeof Message.Type;
 
-const controlPage = (id: string) => `/?control=${encodeURIComponent(id)}`;
-const controlsPath = "/controls";
 const itemList = Schema.decodeUnknownSync(Schema.Array(Definition));
 
 const failure = (error: unknown): typeof Failed.Type =>
-  ({ _tag: "Failed", message: error instanceof Error ? error.message : String(error) });
+  ({ _tag: "Failed", message: failureMessage(error) });
 
 const loadCatalog = Command.define("LoadCatalog", {
   args: { controlId: Model.fields.controlId },
   messages: [Loaded, Failed],
   execute: ({ controlId }) => Effect.tryPromise({
     try: async (signal) => {
-      const controls = itemList(await json(controlsPath, signal));
+      const controls = await listControls(signal);
       if (!controlId || !controls.some(({ id }) => id === controlId)) {
         return { _tag: "Loaded" as const, catalog: { controls, models: [], conditions: [], variants: [] } };
       }
@@ -177,22 +175,14 @@ function view(model: Model, h: HtmlBuilder<Message>) {
   return {
     title: "Configuration | Home Automation Analytics",
     body: h.div([], [
-      h.header([], [h.div([h.Class("frame")], [
-        "Home Automation Analytics",
-      ])]),
+      appHeader(h),
       h.main([h.Class("frame")], [
         h.h1([], ["Experiment configuration"]),
         !catalog
           ? h.p([h.Role(error ? "alert" : "status")], [error ?? "Loading configuration…"])
           : h.div([h.Class("workspace")], [
             h.aside([], [
-              h.nav([h.AriaLabel("Controls")], [
-                h.h2([], ["Controls"]),
-                catalog.controls.length ? h.ul([], catalog.controls.map((control) => h.li([h.Key(control.id)], [
-                  h.a([h.Href(controlPage(control.id)), h.AriaCurrent(control.id === controlId ? "page" : "false")],
-                    [control.name || control.id]),
-                ]))) : h.p([], ["No controls yet."]),
-              ]),
+              controlNavigation(h, catalog.controls, controlId),
               addButton(h, "controls", pending),
               editor?.collection === "controls" && !editor.originalId ? editorView(h, editor, pending, error) : null,
             ]),
@@ -201,6 +191,7 @@ function view(model: Model, h: HtmlBuilder<Message>) {
                 ? h.p([], [controlId ? "Control does not exist. Select a listed control." : "Select a control to manage its definitions."])
                 : h.section([h.Class("control")], [
                   h.h2([], [selected.name || selected.id]),
+                  reportNavigation(h, selected.id, "configuration"),
                   ...definitionDetails(h, "controls", selected, pending),
                   editor?.collection === "controls" && editor.originalId ? editorView(h, editor, pending, error) : null,
                 ]),
@@ -226,8 +217,7 @@ function view(model: Model, h: HtmlBuilder<Message>) {
   };
 }
 
-const controlId = new URLSearchParams(window.location.search).get("control");
-function runConfiguration() {
+export function runConfiguration(controlId: string | null) {
   Runtime.run(Runtime.makeApplication({
     Model,
     container: document.getElementById("app"),
@@ -245,5 +235,3 @@ function runConfiguration() {
     view,
   }));
 }
-
-runConfiguration();

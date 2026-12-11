@@ -1,4 +1,8 @@
-export const controlPath = (id: string) => `/controls/${encodeURIComponent(id)}`;
+import { Schema } from "effect";
+import { Definition } from "../definitions.ts";
+
+export const controlsPath = "/controls";
+export const controlPath = (id: string) => `${controlsPath}/${encodeURIComponent(id)}`;
 
 export async function json(path: string, signal: AbortSignal, init?: RequestInit): Promise<unknown> {
   const response = await fetch(path, { ...init, signal });
@@ -11,3 +15,11 @@ export async function json(path: string, signal: AbortSignal, init?: RequestInit
   }
   return body;
 }
+
+const decodeDefinitions = Schema.decodeUnknownSync(Schema.Array(Definition));
+
+export async function listControls(signal: AbortSignal) {
+  return decodeDefinitions(await json(controlsPath, signal));
+}
+
+export const failureMessage = (error: unknown) => error instanceof Error ? error.message : String(error);
