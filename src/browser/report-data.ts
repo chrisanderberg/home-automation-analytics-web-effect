@@ -1,10 +1,7 @@
-import { Schema } from "effect";
-import { Definition } from "../definitions.ts";
+import { Effect, Schema } from "effect";
+import { Command } from "foldkit";
 import { counterFields, dimensionFields, evidenceFields, Evidence } from "../evidence.ts";
-import { controlPath, json } from "./http.ts";
-
-const Definitions = Schema.Array(Definition);
-const decodeDefinitions = Schema.decodeUnknownSync(Definitions);
+import { controlPath, Definitions, failureMessage, listControls, listDefinitions } from "./http.ts";
 const decodeEvidence = Schema.decodeUnknownSync(Evidence);
 
 export const ReportData = Schema.Struct({
@@ -35,13 +32,42 @@ async function loadEvidence(path: string, signal: AbortSignal) {
   });
 }
 
-export async function loadReportData(controlId: string, signal: AbortSignal): Promise<typeof ReportData.Type> {
+async function loadReportData(controlId: string, signal: AbortSignal): Promise<typeof ReportData.Type> {
   const path = controlPath(controlId);
   const [models, conditions, variants, evidence] = await Promise.all([
-    json(`${path}/models`, signal).then(decodeDefinitions),
-    json(`${path}/conditions`, signal).then(decodeDefinitions),
-    json(`${path}/variants`, signal).then(decodeDefinitions),
+    listDefinitions(controlId, "models", signal),
+    listDefinitions(controlId, "conditions", signal),
+    listDefinitions(controlId, "variants", signal),
     loadEvidence(path, signal),
   ]);
   return { models, conditions, variants, evidence };
+}
+
+const ControlsLoaded = Schema.TaggedStruct("ControlsLoaded", { controls: Definitions });
+const ControlsFailed = Schema.TaggedStruct("ControlsFailed", { error: Schema.String });
+const ReportLoaded = Schema.TaggedStruct("ReportLoaded", { report: ReportData });
+const ReportFailed = Schema.TaggedStruct("ReportFailed", { reportError: Schema.String });
+
+export const ReportLoadMessage = Schema.Union([ControlsLoaded, ControlsFailed, ReportLoaded, ReportFailed]);
+
+export const loadControls = Command.define("LoadReportControls", {
+  args: {},
+  messages: [ControlsLoaded, ControlsFailed],
+  execute: () => Effect.tryPromise({
+    try: async (signal) => ControlsLoaded.make({ controls: await listControls(signal) }),
+    catch: (error) => ControlsFailed.make({ error: failureMessage(error) }),
+  }).pipe(Effect.catch(Effect.succeed)),
+});
+
+const loadReport = Command.define("LoadReport", {
+  args: { controlId: Schema.String },
+  messages: [ReportLoaded, ReportFailed],
+  execute: ({ controlId }) => Effect.tryPromise({
+    try: async (signal) => ReportLoaded.make({ report: await loadReportData(controlId, signal) }),
+    catch: (error) => ReportFailed.make({ reportError: failureMessage(error) }),
+  }).pipe(Effect.catch(Effect.succeed)),
+});
+
+export function loadSelectedReport(controlId: string | null, controls: typeof Definitions.Type) {
+  return controlId && controls.some(({ id }) => id === controlId) ? [loadReport({ controlId })] : [];
 }

@@ -28,7 +28,7 @@ export function registerObservations(app: Hono, db: DatabaseSync) {
     const control = c.req.param("control");
     const record = Effect.gen(function* () {
       const key = c.req.header("Idempotency-Key")?.trim();
-      if (!key) return yield* Effect.fail(new RequestError(422, "Provide an Idempotency-Key header."));
+      if (key === "") return yield* Effect.fail(new RequestError(422, "Idempotency-Key cannot be blank."));
 
       const body = yield* requireJson(c, parseObservation);
       const increment = yield* decodeObservation(body).pipe(Effect.mapError(() =>

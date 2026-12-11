@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Definition } from "../definitions.ts";
+import { Definition, type childCollections } from "../definitions.ts";
 
 export const controlsPath = "/controls";
 export const controlPath = (id: string) => `${controlsPath}/${encodeURIComponent(id)}`;
@@ -16,7 +16,14 @@ export async function json(path: string, signal: AbortSignal, init?: RequestInit
   return body;
 }
 
-const decodeDefinitions = Schema.decodeUnknownSync(Schema.Array(Definition));
+export const Definitions = Schema.Array(Definition);
+const decodeDefinitions = Schema.decodeUnknownSync(Definitions);
+
+export async function listDefinitions(
+  controlId: string, collection: typeof childCollections[number], signal: AbortSignal,
+) {
+  return decodeDefinitions(await json(`${controlPath(controlId)}/${collection}`, signal));
+}
 
 export async function listControls(signal: AbortSignal) {
   return decodeDefinitions(await json(controlsPath, signal));

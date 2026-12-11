@@ -2,7 +2,8 @@ import { Effect, Schema } from "effect";
 import { Command, Runtime, type Update } from "foldkit";
 import type { HtmlBuilder } from "foldkit/html";
 import { childCollections, Collection, Definition, identifierPattern } from "../definitions.ts";
-import { controlPath, controlsPath, failureMessage, json, listControls } from "./http.ts";
+import { definitionLabels } from "./definition-labels.ts";
+import { controlPath, controlsPath, Definitions, failureMessage, json, listControls, listDefinitions } from "./http.ts";
 import { appHeader, controlNavigation, controlPage, reportNavigation } from "./navigation.ts";
 
 const labels = {
@@ -23,10 +24,10 @@ const Editor = Schema.Struct({
 type Editor = typeof Editor.Type;
 
 const Catalog = Schema.Struct({
-  controls: Schema.Array(Definition),
-  models: Schema.Array(Definition),
-  conditions: Schema.Array(Definition),
-  variants: Schema.Array(Definition),
+  controls: Definitions,
+  models: Definitions,
+  conditions: Definitions,
+  variants: Definitions,
 });
 const Model = Schema.Struct({
   catalog: Schema.NullOr(Catalog),
@@ -47,8 +48,6 @@ const Message = Schema.Union([
 ]);
 export type Message = typeof Message.Type;
 
-const itemList = Schema.decodeUnknownSync(Schema.Array(Definition));
-
 const failure = (error: unknown): typeof Failed.Type =>
   ({ _tag: "Failed", message: failureMessage(error) });
 
@@ -61,8 +60,8 @@ const loadCatalog = Command.define("LoadCatalog", {
       if (!controlId || !controls.some(({ id }) => id === controlId)) {
         return { _tag: "Loaded" as const, catalog: { controls, models: [], conditions: [], variants: [] } };
       }
-      const [models, conditions, variants] = await Promise.all(childCollections.map(async (kind) =>
-        itemList(await json(`${controlPath(controlId)}/${kind}`, signal)),
+      const [models, conditions, variants] = await Promise.all(childCollections.map((kind) =>
+        listDefinitions(controlId, kind, signal),
       ));
       return { _tag: "Loaded" as const, catalog: { controls, models, conditions, variants } };
     },
@@ -158,13 +157,13 @@ function addButton(h: HtmlBuilder<Message>, collection: Collection, pending: boo
   ], [`Add ${labels[collection][0]}`]);
 }
 
-function definitionDetails(h: HtmlBuilder<Message>, collection: Collection, definition: Definition, pending: boolean) {
+function definitionDetails(h: HtmlBuilder<Message>, collection: Collection, definition: Definition, name: string, pending: boolean) {
   return [
     h.code([], [definition.id]),
     definition.description ? h.p([h.Class("description")], [definition.description]) : null,
     h.button([
       h.Type("button"), h.Disabled(pending), h.OnClick({ _tag: "Edit", collection, definition }),
-      h.AriaLabel(`Edit ${labels[collection][0]} ${definition.name || definition.id}`),
+      h.AriaLabel(`Edit ${labels[collection][0]} ${name}`),
     ], ["Edit metadata"]),
   ];
 }
@@ -172,6 +171,7 @@ function definitionDetails(h: HtmlBuilder<Message>, collection: Collection, defi
 function view(model: Model, h: HtmlBuilder<Message>) {
   const { catalog, controlId, editor, pending, error } = model;
   const selected = catalog?.controls.find(({ id }) => id === controlId);
+  const controlName = selected && catalog ? definitionLabels(catalog.controls).get(selected.id)! : "";
   return {
     title: "Configuration | Home Automation Analytics",
     body: h.div([], [
@@ -190,26 +190,29 @@ function view(model: Model, h: HtmlBuilder<Message>) {
               !selected
                 ? h.p([], [controlId ? "Control does not exist. Select a listed control." : "Select a control to manage its definitions."])
                 : h.section([h.Class("control")], [
-                  h.h2([], [selected.name || selected.id]),
+                  h.h2([], [controlName]),
                   reportNavigation(h, selected.id, "configuration"),
-                  ...definitionDetails(h, "controls", selected, pending),
+                  ...definitionDetails(h, "controls", selected, controlName, pending),
                   editor?.collection === "controls" && editor.originalId ? editorView(h, editor, pending, error) : null,
                 ]),
-              ...(selected ? childCollections.map((collection) => h.section([
-                h.Key(collection), h.Class("collection"), h.AriaLabel(labels[collection][1]),
-              ], [
-                h.div([h.Class("section-heading")], [
-                  h.h3([], [labels[collection][1]]),
-                  addButton(h, collection, pending),
-                ]),
-                editor?.collection === collection ? editorView(h, editor, pending, error) : null,
-                catalog[collection].length
-                  ? h.ul([h.Class("definitions")], catalog[collection].map((item) => h.li([h.Key(item.id)], [
-                    h.h4([], [item.name || item.id]),
-                    ...definitionDetails(h, collection, item, pending),
-                  ])))
-                  : h.p([], [`No ${labels[collection][1].toLowerCase()} yet.`]),
-              ])) : []),
+              ...(selected ? childCollections.map((collection) => {
+                const names = definitionLabels(catalog[collection]);
+                return h.section([
+                  h.Key(collection), h.Class("collection"), h.AriaLabel(labels[collection][1]),
+                ], [
+                  h.div([h.Class("section-heading")], [
+                    h.h3([], [labels[collection][1]]),
+                    addButton(h, collection, pending),
+                  ]),
+                  editor?.collection === collection ? editorView(h, editor, pending, error) : null,
+                  catalog[collection].length
+                    ? h.ul([h.Class("definitions")], catalog[collection].map((item) => h.li([h.Key(item.id)], [
+                      h.h4([], [names.get(item.id)!]),
+                      ...definitionDetails(h, collection, item, names.get(item.id)!, pending),
+                    ])))
+                    : h.p([], [`No ${labels[collection][1].toLowerCase()} yet.`]),
+                ]);
+              }) : []),
             ]),
           ]),
       ]),

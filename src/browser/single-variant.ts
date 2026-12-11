@@ -1,17 +1,16 @@
-import { Effect, Schema } from "effect";
-import { Command, Runtime } from "foldkit";
+import { Schema } from "effect";
+import { Runtime } from "foldkit";
 import type { HtmlBuilder } from "foldkit/html";
-import { Definition } from "../definitions.ts";
 import type { EvidenceRow } from "../evidence.ts";
 import { assessEvidence, formatPercent, rankScores } from "../report-ranking.ts";
-import { failureMessage, listControls } from "./http.ts";
-import { loadReportData, ReportData } from "./report-data.ts";
+import { definitionLabels } from "./definition-labels.ts";
+import { Definitions } from "./http.ts";
+import { loadControls, loadSelectedReport, ReportData, ReportLoadMessage } from "./report-data.ts";
 import { reportPage } from "./report-page.ts";
 import "./single-variant.css";
 
-const Controls = Schema.Array(Definition);
 const Model = Schema.Struct({
-  controls: Schema.NullOr(Controls),
+  controls: Schema.NullOr(Definitions),
   error: Schema.NullOr(Schema.String),
   report: Schema.NullOr(ReportData),
   reportError: Schema.NullOr(Schema.String),
@@ -20,35 +19,12 @@ const Model = Schema.Struct({
 });
 type Model = typeof Model.Type;
 
-const Loaded = Schema.TaggedStruct("Loaded", { controls: Controls });
-const Failed = Schema.TaggedStruct("Failed", { error: Schema.String });
-const ReportLoaded = Schema.TaggedStruct("ReportLoaded", { report: ReportData });
-const ReportFailed = Schema.TaggedStruct("ReportFailed", { reportError: Schema.String });
 const SelectVariant = Schema.TaggedStruct("SelectVariant", { variant: Schema.String });
 const InspectEvidence = Schema.TaggedStruct("InspectEvidence", { key: Schema.String });
-const Message = Schema.Union([Loaded, Failed, ReportLoaded, ReportFailed, SelectVariant, InspectEvidence]);
+const Message = Schema.Union([ReportLoadMessage, SelectVariant, InspectEvidence]);
 type Message = typeof Message.Type;
 
-const loadControls = Command.define("LoadControls", {
-  args: {},
-  messages: [Loaded, Failed],
-  execute: () => Effect.tryPromise({
-    try: async (signal) => Loaded.make({ controls: await listControls(signal) }),
-    catch: (error) => Failed.make({ error: failureMessage(error) }),
-  }).pipe(Effect.catch(Effect.succeed)),
-});
-
-const loadReport = Command.define("LoadRankReport", {
-  args: { controlId: Schema.String },
-  messages: [ReportLoaded, ReportFailed],
-  execute: ({ controlId }) => Effect.tryPromise({
-    try: async (signal) => ReportLoaded.make({ report: await loadReportData(controlId, signal) }),
-    catch: (error) => ReportFailed.make({ reportError: failureMessage(error) }),
-  }).pipe(Effect.catch(Effect.succeed)),
-});
-
 const pairKey = (model: string, condition: string) => `${model}/${condition}`;
-const definitionName = ({ name, id }: Definition) => name || id;
 const background = (position: number) => {
   const stops = [[159, 214, 167], [250, 222, 126], [238, 154, 155]];
   const segment = Math.min(Math.floor(position * 2), 1);
@@ -61,8 +37,8 @@ function evidenceDetails(
   h: HtmlBuilder<Message>,
   row: EvidenceRow,
   assessment: ReturnType<typeof assessEvidence>,
-  model: Definition,
-  condition: Definition,
+  model: string,
+  condition: string,
 ) {
   const metrics = [
     ["Observed acceptability", formatPercent(assessment.observed)],
@@ -73,7 +49,7 @@ function evidenceDetails(
     ["Transitions into acceptable", String(row.unacceptable_to_acceptable_transitions)],
   ];
   return h.section([h.Class("rank-evidence"), h.AriaLabel("Selected evidence")], [
-    h.h3([], [`${definitionName(model)} / ${definitionName(condition)}`]),
+    h.h3([], [`${model} / ${condition}`]),
     h.dl([], metrics.map(([label, value]) => h.div([], [h.dt([], [label]), h.dd([], [value])]))),
     h.h4([], ["Diagnostics"]),
     assessment.diagnostics.length
@@ -88,6 +64,8 @@ function rankGrid(h: HtmlBuilder<Message>, report: typeof ReportData.Type, varia
     return h.p([], ["Configure at least one model and one condition to view the grid."]);
   }
 
+  const modelLabels = definitionLabels(models);
+  const conditionLabels = definitionLabels(conditions);
   const results = new Map(report.evidence.filter((row) => row.variant === variant).map((row) => [
     pairKey(row.model, row.condition), { row, assessment: assessEvidence(row) },
   ]));
@@ -95,8 +73,8 @@ function rankGrid(h: HtmlBuilder<Message>, report: typeof ReportData.Type, varia
     assessment.stationary ? [{ key, score: assessment.stationary }] : [],
   ));
   const result = selected === null ? undefined : results.get(selected);
-  const selectedModel = models.find(({ id }) => id === result?.row.model);
-  const selectedCondition = conditions.find(({ id }) => id === result?.row.condition);
+  const selectedModel = result && modelLabels.get(result.row.model);
+  const selectedCondition = result && conditionLabels.get(result.row.condition);
 
   return h.div([], [
     h.div([h.Class("rank-legend")], [
@@ -113,10 +91,10 @@ function rankGrid(h: HtmlBuilder<Message>, report: typeof ReportData.Type, varia
       h.table([h.AriaLabel("Model ranks by condition")], [
         h.thead([], [h.tr([], [
           h.th([h.Scope("col")], ["Model"]),
-          ...conditions.map((condition) => h.th([h.Key(condition.id), h.Scope("col")], [definitionName(condition)])),
+          ...conditions.map((condition) => h.th([h.Key(condition.id), h.Scope("col")], [conditionLabels.get(condition.id)!])),
         ])]),
         h.tbody([], models.map((model) => h.tr([h.Key(model.id)], [
-          h.th([h.Scope("row")], [definitionName(model)]),
+          h.th([h.Scope("row")], [modelLabels.get(model.id)!]),
           ...conditions.map((condition) => {
             const key = pairKey(model.id, condition.id);
             const result = results.get(key);
@@ -147,13 +125,14 @@ function viewReport(h: HtmlBuilder<Message>, { report, reportError, variant, sel
   if (!report) return h.p([h.Role(reportError ? "alert" : "status")], [reportError ?? "Loading report…"]);
   if (!report.variants.length) return h.p([], ["No evaluation variants configured for this control."]);
 
+  const variantLabels = definitionLabels(report.variants);
   const variantId = variant ?? report.variants[0].id;
   return h.div([], [
     h.label([], ["Evaluation variant", h.select([
       h.OnChange((variant) => ({ _tag: "SelectVariant", variant })),
     ], report.variants.map((definition) => h.option([
       h.Key(definition.id), h.Value(definition.id), h.Selected(definition.id === variantId),
-    ], [definitionName(definition)])))]),
+    ], [variantLabels.get(definition.id)!])))]),
     rankGrid(h, report, variantId, selected),
   ]);
 }
@@ -168,13 +147,12 @@ export function runSingleVariant(controlId: string | null) {
     }),
     update: (model, message: Message) => {
       switch (message._tag) {
-        case "Loaded":
+        case "ControlsLoaded":
           return {
             model: { ...model, controls: message.controls },
-            commands: controlId && message.controls.some(({ id }) => id === controlId)
-              ? [loadReport({ controlId })] : [],
+            commands: loadSelectedReport(controlId, message.controls),
           };
-        case "Failed": return { model: { ...model, error: message.error } };
+        case "ControlsFailed": return { model: { ...model, error: message.error } };
         case "ReportLoaded": return { model: { ...model, report: message.report } };
         case "ReportFailed": return { model: { ...model, reportError: message.reportError } };
         case "SelectVariant": return { model: { ...model, variant: message.variant, selected: null } };

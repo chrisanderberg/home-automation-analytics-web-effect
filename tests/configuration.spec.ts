@@ -26,7 +26,8 @@ test("configures warming and dimming independently from home", async ({ page }) 
   const editor = page.getByRole("form", { name: "Edit model", exact: true });
   await editor.getByLabel("Description").fill("Dim to 30 percent when the sun sets.");
   await editor.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Dim to 30 percent when the sun sets.")).toBeVisible();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText("Dim to 30 percent when the sun sets.", { exact: true })).toBeVisible();
 
   await page.goto("/");
   await page.getByRole("link", { name: "Warming" }).click();

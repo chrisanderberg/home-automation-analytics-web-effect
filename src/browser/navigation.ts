@@ -1,6 +1,8 @@
 import type { HtmlBuilder } from "foldkit/html";
 import type { Definition } from "../definitions.ts";
 
+import { definitionLabels } from "./definition-labels.ts";
+
 const labels = {
   configuration: "Configuration",
   rank: "Rank within one variant",
@@ -22,11 +24,12 @@ export function controlNavigation<Message>(
   controlId: string | null,
   page: Page = "configuration",
 ) {
+  const names = definitionLabels(controls);
   return h.nav([h.AriaLabel("Controls")], [
     h.h2([], ["Controls"]),
-    controls.length ? h.ul([], controls.map(({ id, name }) => h.li([h.Key(id)], [
+    controls.length ? h.ul([], controls.map(({ id }) => h.li([h.Key(id)], [
       h.a([h.Href(controlPage(id, page)), h.AriaCurrent(id === controlId ? "page" : "false")],
-        [name || id]),
+        [names.get(id)!]),
     ]))) : h.p([], ["No controls yet."]),
   ]);
 }

@@ -19,9 +19,9 @@ async function configure(request: APIRequestContext) {
   return path;
 }
 
-function submit(request: APIRequestContext, path: string, key: string, overrides = {}) {
+function submit(request: APIRequestContext, path: string, key: string | undefined, overrides = {}) {
   return request.post(`${path}/observations`, {
-    headers: { "Idempotency-Key": key },
+    headers: key === undefined ? undefined : { "Idempotency-Key": key },
     data: {
       model: "sunset",
       condition: "evening",
@@ -63,6 +63,14 @@ test("exports accumulated evidence for one control, including inactive models an
     "sunset,evening,all-models,150,25,3,3\r\n");
   expect(await (await request.get(`${dimming}/data.csv`)).text()).toBe(header +
     "sunset,evening,all-models,900,20,3,1\r\n");
+});
+
+test("counts identical submissions without an idempotency key as separate increments", async ({ request }) => {
+  const path = await configure(request);
+  expect((await submit(request, path, undefined)).status()).toBe(204);
+  expect((await submit(request, path, undefined)).status()).toBe(204);
+  expect(await (await request.get(`${path}/data.csv`)).text()).toBe(header +
+    "sunset,evening,all-models,200,40,6,2\r\n");
 });
 
 test("preserves signed 64-bit totals and rolls back the entire submission on overflow", async ({ request }) => {

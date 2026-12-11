@@ -25,7 +25,7 @@ const increments = [
   ["fixed", "clear", "before", 40, 40, 1, 1],
   ["fixed", "clear", "before", 60, 60, 0, 2],
   ["sunset", "clear", "before", 200, 100, 2, 3],
-  ["sundial", "clear", "before", 100, 100, 0, 1],
+  ["sundial", "clear", "before", 100, 100, 1, 0],
   ["fixed", "overcast", "before", 100, 100, 3, 1],
   ["sunset", "overcast", "before", 0, 100, 1, 1],
   ["fixed", "clear", "after", 100, 100, 3, 1],

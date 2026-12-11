@@ -48,15 +48,15 @@ test("finds the lighting leaders and checks the evidence and CSV", async ({ page
 
   await variant.selectOption("before");
   await expectGrid([
-    ["Rank 2", "Rank 4", noData],
-    ["Rank 1Warning", noData, noData],
-    ["Rank 2", "Unrankable", noData],
+    ["Rank 1", "Rank 3", noData],
+    ["Rank 4Warning", noData, noData],
+    ["Rank 1", "Unrankable", noData],
     [noData, noData, noData],
   ]);
   const fixedClear = grid.getByRole("row").filter({ hasText: "Fixed clock" }).getByRole("cell").first();
   const sunsetClear = grid.getByRole("row").filter({ hasText: "Sunset" }).getByRole("cell").first();
   for (const cell of [fixedClear, sunsetClear]) {
-    await expect(cell.getByRole("button")).toHaveCSS("background-color", "rgb(250, 222, 126)");
+    await expect(cell.getByRole("button")).toHaveCSS("background-color", "rgb(189, 217, 153)");
   }
   await fixedClear.getByRole("button").click();
   const evidence = page.getByRole("region", { name: "Selected evidence" });
@@ -78,17 +78,17 @@ test("finds the lighting leaders and checks the evidence and CSV", async ({ page
   await page.getByLabel("After", { exact: true }).selectOption("after");
   const movement = page.getByRole("table", { name: "Rank movement" });
   await expect(movement.getByRole("row").filter({ hasText: "Sunset" }).getByRole("cell"))
-    .toHaveText(["Clear (clear)", "1", "1", "Unchanged", "0.00 pp"]);
+    .toHaveText(["Clear", "1", "1", "Unchanged", "0.00 pp"]);
   const fixedRows = movement.getByRole("row").filter({ hasText: "Fixed clock" });
-  await expect(fixedRows.filter({ hasText: "Clear (clear)" }).getByRole("cell"))
-    .toHaveText(["Clear (clear)", "1", "2", "Lost 1 place", "-50.00 pp"]);
-  await expect(fixedRows.filter({ hasText: "Overcast (overcast)" }).getByRole("cell"))
-    .toHaveText(["Overcast (overcast)", "3", "3", "Unchanged", "-5.00 pp"]);
+  await expect(fixedRows.filter({ hasText: "Clear" }).getByRole("cell"))
+    .toHaveText(["Clear", "1", "2", "Lost 1 place", "-50.00 pp"]);
+  await expect(fixedRows.filter({ hasText: "Overcast" }).getByRole("cell"))
+    .toHaveText(["Overcast", "3", "3", "Unchanged", "-5.00 pp"]);
   const exclusions = page.getByRole("table", { name: "Excluded pairs" });
   await expect(exclusions.getByRole("row").filter({ hasText: "Sundial" }).getByRole("cell"))
-    .toHaveText(["Clear (clear)", "Rankable", noData]);
+    .toHaveText(["Clear", "Rankable", noData]);
   await expect(exclusions.getByRole("row").filter({ hasText: "Sunset" }).getByRole("cell"))
-    .toHaveText(["Overcast (overcast)", "Unrankable: Zero acceptable holding duration.", "Unrankable: No user-initiated transitions."]);
+    .toHaveText(["Overcast", "Unrankable: Zero acceptable holding duration.", "Unrankable: No user-initiated transitions."]);
 
   const answerKey = await readFile(new URL("../.scratch/one-shot-02/trial/answer-key.md", import.meta.url), "utf8");
   const expectedCsv = answerKey.split("```csv\n")[1].split("```")[0];

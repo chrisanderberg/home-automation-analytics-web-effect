@@ -1,50 +1,29 @@
-import { Effect, Schema } from "effect";
-import { Command, Runtime, type Update } from "foldkit";
+import { Schema } from "effect";
+import { Runtime, type Update } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
-import { Definition } from "../definitions.ts";
 import { assessEvidence, formatPercent, rankScores, type ExactScore } from "../report-ranking.ts";
-import { failureMessage, listControls } from "./http.ts";
+import { definitionLabels } from "./definition-labels.ts";
+import { Definitions } from "./http.ts";
 import { reportPage } from "./report-page.ts";
-import { loadReportData, ReportData } from "./report-data.ts";
+import { loadControls, loadSelectedReport, ReportData, ReportLoadMessage } from "./report-data.ts";
 import "./comparison.css";
 
-const Controls = Schema.Array(Definition);
 const Side = Schema.Literals(["before", "after"]);
 const Model = Schema.Struct({
-  controls: Schema.NullOr(Controls),
+  controls: Schema.NullOr(Definitions),
   data: Schema.NullOr(ReportData),
+  reportError: Schema.NullOr(Schema.String),
   error: Schema.NullOr(Schema.String),
   before: Schema.String,
   after: Schema.String,
   inspected: Schema.NullOr(Schema.String),
 });
 type Model = typeof Model.Type;
-const Loaded = Schema.TaggedStruct("Loaded", { controls: Controls });
-const DataLoaded = Schema.TaggedStruct("DataLoaded", { data: ReportData });
-const Failed = Schema.TaggedStruct("Failed", { error: Schema.String });
 const Selected = Schema.TaggedStruct("Selected", { side: Side, variant: Schema.String });
 const Inspect = Schema.TaggedStruct("Inspect", { pair: Schema.String });
-type Message = typeof Loaded.Type | typeof DataLoaded.Type | typeof Failed.Type |
-  typeof Selected.Type | typeof Inspect.Type;
+const Message = Schema.Union([ReportLoadMessage, Selected, Inspect]);
+type Message = typeof Message.Type;
 type Builder = HtmlBuilder<Message>;
-
-const failed = (error: unknown): typeof Failed.Type => ({ _tag: "Failed", error: failureMessage(error) });
-const loadControls = Command.define("LoadComparisonControls", {
-  args: {},
-  messages: [Loaded, Failed],
-  execute: () => Effect.tryPromise({
-    try: async (signal) => ({ _tag: "Loaded" as const, controls: await listControls(signal) }),
-    catch: failed,
-  }).pipe(Effect.catch(Effect.succeed)),
-});
-const loadData = Command.define("LoadComparisonData", {
-  args: { controlId: Schema.String },
-  messages: [DataLoaded, Failed],
-  execute: ({ controlId }) => Effect.tryPromise({
-    try: async (signal) => ({ _tag: "DataLoaded" as const, data: await loadReportData(controlId, signal) }),
-    catch: failed,
-  }).pipe(Effect.catch(Effect.succeed)),
-});
 
 type Evidence = typeof ReportData.Type.evidence[number];
 type Assessment = ReturnType<typeof assessEvidence>;
@@ -141,6 +120,7 @@ function evidenceView(h: Builder, pair: Pair, title: string) {
 
 function reportView(h: Builder, model: Model, data: typeof ReportData.Type) {
   if (data.variants.length < 2) return h.p([], ["Add at least two evaluation variants to compare."]);
+  const variantNames = definitionLabels(data.variants);
   const select = (side: typeof Side.Type, label: string) => h.label([], [
     label,
     h.select([
@@ -148,15 +128,13 @@ function reportView(h: Builder, model: Model, data: typeof ReportData.Type) {
       h.OnChange((variant) => ({ _tag: "Selected", side, variant })),
     ], [
       h.option([h.Value(""), h.Selected(model[side] === "")], ["Select a variant"]),
-      ...data.variants.map(({ id, name }) =>
-        h.option([h.Key(id), h.Value(id), h.Selected(model[side] === id)], [name ? `${name} (${id})` : id])),
+      ...data.variants.map(({ id }) =>
+        h.option([h.Key(id), h.Value(id), h.Selected(model[side] === id)], [variantNames.get(id)!])),
     ]),
   ]);
 
-  const labels = (definitions: readonly Definition[]) => new Map(definitions.map(({ id, name }) =>
-    [id, name && name !== id ? `${name} (${id})` : id]));
-  const modelNames = labels(data.models);
-  const conditionNames = labels(data.conditions);
+  const modelNames = definitionLabels(data.models);
+  const conditionNames = definitionLabels(data.conditions);
   const name = (pair: Pair) => modelNames.get(pair.model) ?? pair.model;
   const condition = (pair: Pair) => conditionNames.get(pair.condition) ?? pair.condition;
   const pairName = (pair: Pair) => `${name(pair)} / ${condition(pair)}`;
@@ -213,19 +191,21 @@ export function runComparison(controlId: string | null) {
     Model,
     container: document.getElementById("app"),
     init: (): Update.Return<Model, Message> => ({
-      model: { controls: null, error: null, data: null, before: "", after: "", inspected: null },
+      model: { controls: null, error: null, reportError: null, data: null, before: "", after: "", inspected: null },
       commands: [loadControls({})],
     }),
     update: (model, message: Message) => {
       switch (message._tag) {
-        case "Loaded":
+        case "ControlsLoaded":
           return {
             model: { ...model, controls: message.controls },
-            commands: controlId && message.controls.some(({ id }) => id === controlId) ? [loadData({ controlId })] : [],
+            commands: loadSelectedReport(controlId, message.controls),
           };
-        case "DataLoaded":
-          return { model: { ...model, data: message.data } };
-        case "Failed":
+        case "ReportLoaded":
+          return { model: { ...model, data: message.report } };
+        case "ReportFailed":
+          return { model: { ...model, reportError: message.reportError } };
+        case "ControlsFailed":
           return { model: { ...model, error: message.error } };
         case "Selected":
           return { model: { ...model, [message.side]: message.variant, inspected: null } };
@@ -235,6 +215,6 @@ export function runComparison(controlId: string | null) {
     },
     view: (model, h) => reportPage(h, "compare", model, controlId, () => model.data
       ? reportView(h, model, model.data)
-      : h.p([h.Role(model.error ? "alert" : "status")], [model.error ?? "Loading comparison…"])),
+      : h.p([h.Role(model.reportError ? "alert" : "status")], [model.reportError ?? "Loading comparison…"])),
   }));
 }

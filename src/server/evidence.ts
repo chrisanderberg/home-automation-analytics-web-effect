@@ -35,7 +35,7 @@ export function createEvidenceTables(db: DatabaseSync) {
   `);
 }
 
-export function recordObservation(db: DatabaseSync, control: string, key: string, increment: EvidenceRow) {
+export function recordObservation(db: DatabaseSync, control: string, key: string | undefined, increment: EvidenceRow) {
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const field of dimensionFields) {
@@ -45,28 +45,32 @@ export function recordObservation(db: DatabaseSync, control: string, key: string
     }
 
     const values = evidenceFields.map((field) => increment[field]);
-    // Identifiers cannot contain commas, so this serialization is unambiguous.
-    const payload = values.join(",");
-    const submitted = db.prepare(`
-      INSERT INTO observation_keys (control_id, key, payload) VALUES (?, ?, ?)
-      ON CONFLICT DO NOTHING
-    `).run(control, key, payload);
-    if (submitted.changes) {
-      const updated = db.prepare(`
-        INSERT INTO evidence (control_id, ${evidenceFields.join(", ")})
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (control_id, model, condition, variant) DO UPDATE SET
-          ${counterFields.map((field) => `${field} = evidence.${field} + excluded.${field}`).join(", ")}
-        WHERE ${counterFields.map((field) => `evidence.${field} <= ${maximumCounter} - excluded.${field}`).join(" AND ")}
-      `).run(control, ...values);
-      if (!updated.changes) throw new RequestError(409, "Accumulated evidence exceeds the counter limit.");
-    } else {
-      const existing = db.prepare("SELECT payload FROM observation_keys WHERE control_id = ? AND key = ?")
-        .get(control, key);
-      if (existing?.payload !== payload) {
-        throw new RequestError(409, "Idempotency key already used for a different observation.");
+    if (key !== undefined) {
+      // Identifiers cannot contain commas, so this serialization is unambiguous.
+      const payload = values.join(",");
+      const submitted = db.prepare(`
+        INSERT INTO observation_keys (control_id, key, payload) VALUES (?, ?, ?)
+        ON CONFLICT DO NOTHING
+      `).run(control, key, payload);
+      if (!submitted.changes) {
+        const existing = db.prepare("SELECT payload FROM observation_keys WHERE control_id = ? AND key = ?")
+          .get(control, key);
+        if (existing?.payload !== payload) {
+          throw new RequestError(409, "Idempotency key already used for a different observation.");
+        }
+        db.exec("COMMIT");
+        return;
       }
     }
+
+    const updated = db.prepare(`
+      INSERT INTO evidence (control_id, ${evidenceFields.join(", ")})
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (control_id, model, condition, variant) DO UPDATE SET
+        ${counterFields.map((field) => `${field} = evidence.${field} + excluded.${field}`).join(", ")}
+      WHERE ${counterFields.map((field) => `evidence.${field} <= ${maximumCounter} - excluded.${field}`).join(" AND ")}
+    `).run(control, ...values);
+    if (!updated.changes) throw new RequestError(409, "Accumulated evidence exceeds the counter limit.");
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
