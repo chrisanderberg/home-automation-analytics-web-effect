@@ -23,3 +23,11 @@ These prototypes are sources of ideas and examples. A feature may start with a p
 ## Homelab use and reuse
 
 An operator should be able to install the app on a homelab and try a representative task before connecting personal data. Document the prerequisites, startup command, expected result, and cleanup. Keep the domain knowledge on main usable by people building their own personal software. Explain the operator need and the behavior they can rely on, including examples that make the distinction between correct and incorrect results clear.
+
+## Reading reports in the browser
+
+Starting at the home page, an operator can choose a control and find both report choices together: rank models within one evaluation variant, or compare Before and After variants. Switching report types keeps the selected control. Give each choice a label that describes the question it answers.
+
+The single-variant overview is a grid with one row per model and one column per condition. Each populated, rankable cell displays its global competition rank across that variant. Use the prototype's green–yellow–red gradient to show relative position: each exact-score tie group takes the color at the midpoint of the positions it occupies. Include a legend and readable ranks. Distinguish absent evidence from unrankable evidence in the grid. Make supporting scores, counters, and diagnostics available for inspection.
+
+Evaluate the experience starting from home with several models and at least two conditions. Find both reports without a deep link, identify the strongest model under each condition by scanning the grid, and inspect the evidence for one result. Include a tie and a missing observation so the trial checks what the colors and cell labels communicate.
