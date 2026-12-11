@@ -19,3 +19,7 @@ Use TypeScript and Effect for the application, Foldkit for the browser UI, and A
 The FastAPI prototype in `../home-automation-analytics` provides working examples of data collection, configuration, CSV export, and browser reporting. Earlier experiments are available in the UTM host share.
 
 These prototypes are sources of ideas and examples. A feature may start with a prototype workflow and evolve as its requirements become clearer.
+
+## Homelab use and reuse
+
+An operator should be able to install the app on a homelab and try a representative task before connecting personal data. Document the prerequisites, startup command, expected result, and cleanup. Keep the domain knowledge on main usable by people building their own personal software. Explain the operator need and the behavior they can rely on, including examples that make the distinction between correct and incorrect results clear.
