@@ -1,0 +1,45 @@
+.comparison-selection {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.comparison-selection select {
+  display: block;
+  max-width: 100%;
+  margin-top: .25rem;
+  padding: .35rem;
+  font: inherit;
+  color: inherit;
+}
+
+.comparison-table {
+  overflow: auto;
+  margin-block: 1rem;
+}
+
+.comparison-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.comparison-table caption {
+  padding-block: .4rem;
+  font-weight: 650;
+  text-align: left;
+}
+
+.comparison-table th,
+.comparison-table td {
+  padding: .5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.comparison-table button {
+  display: block;
+  margin-top: .25rem;
+  font-size: .875rem;
+  font-weight: normal;
+}
