@@ -42,3 +42,5 @@ button:disabled { cursor: wait; opacity: .65; }
 @media (max-width: 46rem) {
   .workspace { grid-template-columns: 1fr; }
 }
+
+.report-navigation ul { display: flex; flex-wrap: wrap; gap: .25rem; }
